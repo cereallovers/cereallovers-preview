@@ -620,6 +620,13 @@ h2{font-size:clamp(44px,7.4vw,108px)}
 .bag-lb li::after{content:"";position:absolute;top:55%;right:-16px;width:24px;border-top:2px dashed var(--ink)}
 @container (min-width:440px){.bag-ph{float:right;width:min(58%,340px);margin:-70px -6px 4px 14px}}   /* wide card (after ExpoGast): bagel on the right, words beside it */
 @media (prefers-reduced-motion:reduce){.bag-ph,.bag-ph .stk img{transition:none}}
+/* December 2026: Le Délice de Décembre has no cut-out photo, so it is drawn in pen (inline SVG), same layout and labels */
+.bag-drawn .stk{aspect-ratio:300/440}
+.bag-c:has(.bag-drawn) h3{font-size:min(52px,14cqi)}   /* a longer name than "Pastrami." */
+.bag-drawn svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 10px 8px rgba(0,0,0,.22))}
+.bag-drawn svg g{transition:translate .45s cubic-bezier(.2,1.6,.4,1)}
+@container (min-width:440px){.bag-ph.bag-drawn{margin-top:-4px}}   /* the drawing has no empty sky above it, so it does not tuck under the title */
+@media (prefers-reduced-motion:reduce){.bag-drawn svg g{transition:none}}
 @media (max-width:1100px){.nw{grid-template-columns:1fr 1fr;grid-template-areas:"ex ex" "bag psl" "hc wal"}.nw.no-ex{grid-template-areas:"bag psl" "hc wal"}}
 @media (max-width:1100px){.nc.hc{grid-template-columns:1fr}.hc-ph{min-height:0;aspect-ratio:1.3;border-right:0;border-bottom:2px solid var(--ink)}
   .hc-tx{padding:24px 18px 24px}.hc-back{width:92px;height:92px;font-size:11px;right:-8px;top:-24px}.hc-back i{font-size:16px}
@@ -711,6 +718,134 @@ h2{font-size:clamp(44px,7.4vw,108px)}
   .pop{opacity:1;scale:1;rotate:0deg;transition:none}
   .dr path{stroke-dashoffset:0;transition:none}
 }
+/* =====================================================================================================
+   DECEMBER 2026 · LE BON CADEAU  (the December gift campaign, everything in one place)
+   What it is: the confetti on the white sections (drifting gently on big screens), the little stars on
+   the news strip, the groovy wave band, the gift voucher section #gifts, the teaser sticker in the news.
+   To take it all down after the holidays, delete:
+     1. this CSS block, down to "END DECEMBER 2026 · LE BON CADEAU";
+     2. in the page, everything marked <!-- DECEMBER 2026 · LE BON CADEAU -->: the teaser in #news,
+        section #gifts, and the "Gifts" links in the header rail and in the footer index;
+     3. in the script, the block marked DECEMBER 2026 · LE BON CADEAU (renderGift; its one guarded
+        call in render() is harmless and can stay or go);
+     4. in tools/i18n/build_fr.py, the lines under "# DECEMBER 2026 · LE BON CADEAU".
+   Readability first: the confetti sits behind everything, thins out behind the text column, and the
+   coloured blocks inside a section (jars, bags, cards) cover it. Only transforms move, never layout.
+   ===================================================================================================== */
+#doors::before,#granola::before,#coffee::before,#eat::before,#visit::before,
+#doors::after,#granola::after,#coffee::after,#eat::after,#visit::after{content:"";position:absolute;left:0;right:0;bottom:0;z-index:-2;pointer-events:none;
+  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 7%,rgba(0,0,0,.4) 20%,rgba(0,0,0,.4) 80%,#000 93%,#000 100%);
+          mask-image:linear-gradient(90deg,#000 0,#000 7%,rgba(0,0,0,.4) 20%,rgba(0,0,0,.4) 80%,#000 93%,#000 100%)}
+#doors::before,#granola::before,#coffee::before,#eat::before,#visit::before{top:-300px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cpath d='M43.3 39.1 L44.8 45.1 L50.9 46.4 L45.6 49.8 L46.2 55.9 L41.4 52.0 L35.7 54.5 L38.0 48.7 L33.9 44.1 L40.1 44.4Z' fill='%23F05158'/%3E%3Cpath transform='translate(214 40) rotate(-12) scale(1.1)' d='M0 4C-6-2-10-8-5-11C-2-13 0-10 0-8C0-10 2-13 5-11C10-8 6-2 0 4Z' fill='%23EF4EA2'/%3E%3Cpath transform='translate(136 118) rotate(-10)' d='M-12 0c3-6 6 6 9 0s6 6 9 0 6 6 9 0' fill='none' stroke='%235FC5BF' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M248.2 145.5L255.8 158.5' stroke='%23DBA211' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M51.9 199.5L64.1 192.5' stroke='%237EB24F' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='172' cy='232' r='5' fill='none' stroke='%23001FFC' stroke-width='2.4'/%3E%3Cpath d='M274 256V268M268 262H280' stroke='%23B87490' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M101.4 269.6L114.6 274.4' stroke='%23BB5560' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='18' cy='128' r='3.5' fill='%23CE561C'/%3E%3Cpath d='M198.1 170.4 L198.2 174.5 L202.0 176.2 L198.1 177.7 L197.7 181.8 L195.1 178.5 L191.0 179.4 L193.3 175.9 L191.3 172.3 L195.3 173.4Z' fill='%23F4B63F'/%3E%3C/svg%3E") 0 0/300px 300px}
+#doors::after,#granola::after,#coffee::after,#eat::after,#visit::after{top:-420px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cpath transform='translate(92 110) rotate(14) scale(1.35)' d='M0 4C-6-2-10-8-5-11C-2-13 0-10 0-8C0-10 2-13 5-11C10-8 6-2 0 4Z' fill='%23F05158'/%3E%3Cpath d='M316.9 63.1 L320.5 69.7 L328.0 69.5 L322.8 75.0 L325.4 82.2 L318.5 78.9 L312.5 83.5 L313.5 76.0 L307.2 71.7 L314.7 70.3Z' fill='%23DBA211'/%3E%3Cpath d='M227.4 256.6L236.6 243.4' stroke='%23EF4EA2' stroke-width='4' stroke-linecap='round'/%3E%3Cpath transform='translate(60 330) rotate(18)' d='M-12 0c3-6 6 6 9 0s6 6 9 0 6 6 9 0' fill='none' stroke='%23B87490' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M364.8 328.1L379.2 331.9' stroke='%235FC5BF' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='286' cy='182' r='4' fill='%237EB24F'/%3E%3Cpath d='M150 382V394M144 388H156' stroke='%23F05158' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='30' cy='22' r='4.5' fill='none' stroke='%23DBA211' stroke-width='2.4'/%3E%3Cpath d='M174.9 23.6L177.1 36.4' stroke='%23001FFC' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E") 150px 90px/420px 420px}
+@keyframes bc-fall{to{transform:translate3d(0,300px,0)}}
+@keyframes bc-fall2{to{transform:translate3d(0,420px,0)}}
+@keyframes bc-slide{to{transform:translate3d(-240px,0,0)}}
+/* the news strip: a few soft stars on the cobalt */
+#news{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cpath d='M41.2 37.1 L42.3 41.8 L46.9 43.0 L42.8 45.5 L43.1 50.3 L39.5 47.1 L35.0 48.9 L36.9 44.4 L33.8 40.7 L38.6 41.2Z' fill='rgba(255,255,255,.55)'/%3E%3Cpath d='M190 64V76M184 70H196' stroke='rgba(232,255,58,.6)' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='120' cy='140' r='2.6' fill='rgba(255,255,255,.5)'/%3E%3Cpath d='M224.8 191.1 L226.8 193.9 L230.2 193.4 L228.2 196.2 L229.8 199.2 L226.5 198.2 L224.1 200.6 L224.1 197.2 L221.0 195.7 L224.3 194.6Z' fill='rgba(255,255,255,.45)'/%3E%3Cpath d='M64 209V219M59 214H69' stroke='rgba(255,255,255,.4)' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='150' cy='30' r='2' fill='rgba(232,255,58,.55)'/%3E%3C/svg%3E");background-size:260px 260px}
+
+/* the teaser in the news head: the way down to the vouchers */
+.bc-teaser{display:inline-block;align-self:center;background:var(--acid);color:var(--ink);border:2px solid var(--ink);padding:12px 16px 10px;rotate:-3deg;
+  text-decoration:none;box-shadow:6px 6px 0 var(--marker);transition:rotate .15s, translate .15s}
+.bc-teaser b{display:block;font-family:var(--mk);font-weight:400;font-size:clamp(20px,2vw,26px);line-height:1}
+.bc-teaser span{display:block;font-family:var(--pen);font-size:23px;line-height:1;margin-top:5px}
+.bc-teaser:hover{rotate:0deg;translate:0 -3px}
+.rail a.bc-rl .w{opacity:1;color:var(--marker)}
+
+/* the section */
+#gifts{background:var(--beet) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='280'%3E%3Cpath transform='translate(50 60) rotate(-10) scale(1)' d='M0 4C-6-2-10-8-5-11C-2-13 0-10 0-8C0-10 2-13 5-11C10-8 6-2 0 4Z' fill='rgba(255,255,255,.75)'/%3E%3Cpath d='M200 42V54M194 48H206' stroke='rgba(255,255,255,.8)' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M231.5 193.2 L232.3 197.9 L237.0 199.3 L232.7 201.6 L232.8 206.4 L229.3 203.1 L224.8 204.7 L226.9 200.3 L223.9 196.5 L228.7 197.1Z' fill='rgba(255,255,255,.7)'/%3E%3Ccircle cx='120' cy='150' r='3' fill='rgba(255,255,255,.7)'/%3E%3Cpath d='M64.7 226.3L75.3 233.7' stroke='rgba(239,78,162,.55)' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='260' cy='120' r='2.5' fill='rgba(0,0,0,.18)'/%3E%3C/svg%3E") 0 0/280px 280px}
+#gifts .wrap{padding-top:66px;padding-bottom:84px}
+.bc-wave{position:relative;height:56px;overflow:hidden;border-bottom:2px solid var(--ink)}
+.bc-wave.b{border-bottom:0;border-top:2px solid var(--ink);rotate:180deg}
+.bc-wave i{position:absolute;top:0;bottom:0;left:0;right:-240px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='56'%3E%3Cpath d='M0 12C40 3 80 3 120 12S200 21 240 12' fill='none' stroke='%23EF4EA2' stroke-width='9'/%3E%3Cpath d='M0 28C40 19 80 19 120 28S200 37 240 28' fill='none' stroke='%23F4B63F' stroke-width='9'/%3E%3Cpath d='M0 44C40 35 80 35 120 44S200 53 240 44' fill='none' stroke='%235FC5BF' stroke-width='9'/%3E%3C/svg%3E") 0 0/240px 56px repeat-x}
+.bc-top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:40px 54px;align-items:start}
+.bc-tx{position:relative;container-type:inline-size}
+.bc-label{display:inline-block;margin:18px 0 22px;background:var(--ink);color:var(--acid);font-family:var(--mk);font-size:clamp(24px,2.6vw,34px);line-height:1;
+  padding:13px 18px 10px;rotate:-3deg;box-shadow:6px 6px 0 var(--marker)}
+.bc-label i{display:block;font-family:var(--pen);font-style:normal;color:#fff;font-size:.78em;margin-top:5px}
+#gifts h2{font-size:min(11.2cqi,104px)}
+#gifts .mark > .sc path{stroke:var(--acid)}
+#gifts .x > .sc{top:34%;height:44%}
+#gifts .x > .sc path{stroke:var(--red);--w:6}
+.bc-tx > .hand{margin-top:20px}
+.bc-lede{font-size:17px;line-height:1.45;max-width:44ch;margin:16px 0 0}
+.bc-for{display:flex;flex-wrap:wrap;gap:12px 10px;margin:24px 0 0;padding:0;list-style:none}
+.bc-for li{background:var(--c,#fff);border:2px solid var(--ink);padding:8px 11px 7px;rotate:var(--rot,0deg);transition:rotate .15s, translate .15s}
+.bc-for li:hover{rotate:0deg;translate:0 -3px}
+.bc-for b{display:block;font:700 12.5px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase}
+.bc-for span{display:block;font-family:var(--pen);font-size:21px;line-height:1;margin-top:4px}
+.bc-val{color:var(--ink);margin-top:22px}
+.bc-ph{position:relative;padding:26px 0 150px}
+.bc-card{width:94%;margin:0 0 0 auto;rotate:-4deg;box-shadow:10px 10px 0 var(--ink)}
+.bc-card img{height:auto;aspect-ratio:1200/839}
+.bc-box{position:absolute;right:-3%;bottom:0;width:36%;margin:0;rotate:6deg;z-index:2}
+.bc-box img{height:auto;aspect-ratio:4/5}
+.bc-box figcaption{font-size:19px}
+.bc-round{position:absolute;right:-14px;top:-4px;z-index:3;width:120px;height:120px;border-radius:50%;background:var(--acid);border:2px solid var(--ink);
+  display:grid;place-content:center;text-align:center;font-family:var(--mk);font-size:17px;line-height:1;rotate:12deg}
+.bc-strip{position:absolute;left:4%;bottom:58px;z-index:3;margin:0;background:var(--jade);border:2px solid var(--ink);font:700 12px/1.2 var(--sans);
+  letter-spacing:.12em;text-transform:uppercase;padding:10px 12px 8px;rotate:-3deg;box-shadow:4px 4px 0 var(--ink)}
+.bc-ph .bc-st{left:46%;bottom:8px;width:58px;height:58px;--s:var(--red);--w:3}
+.bc-ph .bc-hrt{left:-30px;top:6px;width:64px;height:64px;rotate:-14deg;--s:var(--marker);--w:3.4}
+.bc-how{margin-top:64px}
+.bc-howh{color:var(--ink);font-size:clamp(30px,3.2vw,44px)}
+.bc-ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;list-style:none;margin:22px 0 0;padding:0}
+.bc-ways li{position:relative;background:var(--c);border:2px solid var(--ink);padding:20px 20px 22px;rotate:var(--rot);box-shadow:7px 7px 0 var(--ink);
+  transition:rotate .15s, translate .15s}
+.bc-ways li:hover{rotate:0deg;translate:0 -4px}
+.bc-ways .sc{position:relative;display:block;width:58px;height:58px;margin:0 0 12px}
+.bc-ways .no{position:absolute;right:18px;top:18px;font:700 12px/1 var(--sans);letter-spacing:.16em}
+.bc-ways b{display:block;font:700 clamp(26px,2.7vw,38px)/.9 var(--sans);letter-spacing:-.035em;text-transform:uppercase}
+.bc-ways .a{display:block;font:700 11px/1.3 var(--sans);letter-spacing:.12em;text-transform:uppercase;margin:12px 0 10px;padding-top:10px;border-top:2px dashed var(--ink)}
+.bc-ways em{display:block;font-family:var(--hand);font-style:normal;font-size:21px;line-height:1.1}
+.bc-ask{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;margin-top:40px}
+.bc-btn{display:inline-block;font:700 clamp(15px,1.6vw,19px)/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;background:var(--ink);color:#fff;
+  padding:21px 30px 20px;text-decoration:none;rotate:-2deg;box-shadow:6px 6px 0 var(--acid);transition:background .15s}
+.bc-btn:hover{background:var(--red)}
+.bc-ask .hand{max-width:26ch}
+.bc-27{position:relative;margin-top:76px;background:var(--ink);color:#fff;border:2px solid var(--ink);padding:34px 30px 30px;rotate:-.6deg;box-shadow:10px 10px 0 var(--marker)}
+.bc-27 .eye{color:var(--acid)}
+.bc-27h{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 40px}
+.bc-27 h3{font-size:clamp(34px,4.4vw,64px);margin-top:12px}
+.bc-27 .ring > .sc path{--s:var(--acid);--w:3.4}
+.bc-27 .hand{max-width:28ch;color:#fff}
+.bc-tix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin:30px 0 0;padding:0;list-style:none}
+.bc-tix .tk{display:block;color:var(--ink);text-decoration:none;height:100%}
+.bc-tix .tk::before,.bc-tix .tk::after{background:var(--ink)}
+.bc-tix .go{display:inline-block;margin-top:12px;background:var(--ink);color:#fff;font:700 10px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;padding:8px 10px 7px}
+.bc-tix .tk:hover .go{background:var(--red)}
+.bc-more{display:inline-block;margin-top:24px;font-family:var(--pen);font-size:27px;line-height:1;color:var(--acid)}
+@media (max-width:860px){
+  .bc-top{grid-template-columns:1fr;gap:20px}
+  .bc-ph{max-width:540px;padding:20px 0 130px}
+  .bc-ways{grid-template-columns:1fr;gap:24px}
+  .bc-tix{grid-template-columns:1fr}
+  .bc-27{padding:28px 18px 24px}
+  /* phones: fewer pieces, still, and even quieter behind the text */
+  #doors::after,#granola::after,#coffee::after,#eat::after,#visit::after{display:none}
+  #doors::before,#granola::before,#coffee::before,#eat::before,#visit::before{
+    -webkit-mask-image:linear-gradient(90deg,#000 0,rgba(0,0,0,.3) 16%,rgba(0,0,0,.3) 84%,#000 100%);
+            mask-image:linear-gradient(90deg,#000 0,rgba(0,0,0,.3) 16%,rgba(0,0,0,.3) 84%,#000 100%)}
+}
+@media (max-width:560px){
+  #gifts .wrap{padding-top:46px;padding-bottom:62px}
+  .bc-wave{height:40px}
+  .bc-wave i{background-size:172px 40px;right:-172px}
+  .bc-round{width:94px;height:94px;font-size:14px;right:-6px;top:-10px}
+  .bc-ph{padding-bottom:236px}   /* phones: the box sits under the card, so both captions stay readable */
+  .bc-box{width:40%;right:2%}
+  .bc-strip{font-size:10.5px;left:0;bottom:96px;max-width:54%}
+  .bc-ph .bc-st{left:22%;bottom:26px}
+  .bc-ph .bc-hrt{display:none}
+  .bc-btn{padding:19px 22px 18px}
+}
+/* motion only for those who want it, and only on big screens */
+@media (min-width:861px) and (prefers-reduced-motion:no-preference){
+  #doors::before,#granola::before,#coffee::before,#eat::before,#visit::before{animation:bc-fall 50s linear infinite}
+  #doors::after,#granola::after,#coffee::after,#eat::after,#visit::after{animation:bc-fall2 86s linear infinite}
+  .bc-wave i{animation:bc-slide 9s linear infinite}
+}
+/* END DECEMBER 2026 · LE BON CADEAU */
 </style>
 </head>
 <body>
@@ -720,6 +855,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
   <div class="navr">
     <span class="here" id="here" aria-hidden="true">you are here: courses</span>
     <nav class="rail" id="rail" aria-label="Sections">
+      <!-- DECEMBER 2026 · LE BON CADEAU --><a class="bc-rl" href="#gifts" data-k="8"><span class="w">Gifts</span><svg class="sc" viewBox="0 0 460 400" preserveAspectRatio="none" aria-hidden="true"><path d="M 376 52 C 270 -4 65 11 30 169 C -9 344 164 399 338 358 C 467 330 474 124 376 52 M 375 54 C 277 19 88 11 47 147 C 6 294 115 387 293 371" style="--w:2.2"/></svg></a>
       <a href="#s1" data-k="1"><span class="w">Courses</span><svg class="sc" viewBox="0 0 460 400" preserveAspectRatio="none" aria-hidden="true"><path d="M 376 52 C 270 -4 65 11 30 169 C -9 344 164 399 338 358 C 467 330 474 124 376 52 M 375 54 C 277 19 88 11 47 147 C 6 294 115 387 293 371" style="--w:2.2"/></svg></a>
       <a href="#dates" data-k="2"><span class="w">Dates</span><svg class="sc" viewBox="0 0 460 400" preserveAspectRatio="none" aria-hidden="true"><path d="M 376 52 C 270 -4 65 11 30 169 C -9 344 164 399 338 358 C 467 330 474 124 376 52 M 375 54 C 277 19 88 11 47 147 C 6 294 115 387 293 371" style="--w:2.2"/></svg></a>
       <a href="#wall" data-k="7"><span class="w">Wall</span><svg class="sc" viewBox="0 0 460 400" preserveAspectRatio="none" aria-hidden="true"><path d="M 376 52 C 270 -4 65 11 30 169 C -9 344 164 399 338 358 C 467 330 474 124 376 52 M 375 54 C 277 19 88 11 47 147 C 6 294 115 387 293 371" style="--w:2.2"/></svg></a>
@@ -747,9 +883,11 @@ h2{font-size:clamp(44px,7.4vw,108px)}
 <section id="news" aria-label="News">
   <div class="wrap">
     <div class="nw-head">
-      <div><p class="eye">NEWS &#183; HOT OFF THE PRESS &#183; AUTUMN 2026</p>
+      <div><p class="eye">NEWS &#183; HOT OFF THE PRESS &#183; DECEMBER 2026</p>
         <h2>Hot<br><span class="mark">news.<svg class="sc dr" viewBox="0 0 500 110" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M 30 68 L 466 28 M 27 88 L 467 49" style="--s:var(--marker);--w:24"/></svg></span></h2></div>
       <p class="hand">what you need to know. right now.</p>
+      <!-- DECEMBER 2026 · LE BON CADEAU: the way down to the gift vouchers -->
+      <a class="bc-teaser" href="#gifts"><b>LE BON CADEAU</b><span>give a moment, not a thing &#8595;</span></a>
     </div>
     <div class="nw">
       <article class="nc ex-c" data-until="2026-11-21" style="--c:var(--acid);--rot:-1.2deg">
@@ -772,24 +910,45 @@ h2{font-size:clamp(44px,7.4vw,108px)}
       </article>
       <article class="nc bag-c" style="--c:var(--marker);--rot:1.6deg">
         <span class="splat-host" data-seed="73" data-c="#e8ff3a" aria-hidden="true"></span>
-        <span class="sticker" style="background:var(--acid);color:var(--ink);rotate:-4deg">NOVEMBER</span>
+        <span class="sticker" style="background:var(--acid);color:var(--ink);rotate:-4deg">DECEMBER</span>
         <p class="eye">BAGEL OF THE MONTH</p>
-        <h3>Pastrami.</h3>
-        <figure class="bag-ph">
-          <div class="stk">
-            <img class="l3" src="img/b2/news/pastrami-bagel-3-base.webp" alt="Our November bagel taken apart: sesame bagel, pastrami, honey mustard, tomato, cucumber" width="668" height="950" loading="lazy">
-            <img class="l2" src="img/b2/news/pastrami-bagel-2-pastrami.webp" alt="" width="668" height="950" loading="lazy">
-            <img class="l1" src="img/b2/news/pastrami-bagel-1-top.webp" alt="" width="668" height="950" loading="lazy">
+        <h3>Le Délice<br>de Décembre.</h3>
+        <figure class="bag-ph bag-drawn">
+          <div class="stk"><!-- no photo yet: the bagel drawn in pen, taken apart, in the toolbox colours -->
+            <svg viewBox="0 0 300 440" role="img" aria-label="Our December bagel, drawn taken apart: figs, honey, smoked duck, tomatoes and cream cheese in a bagel">
+              <g class="l3" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+                <path d="M32 344C32 336 268 336 268 344L262 376C250 402 50 402 38 376Z" fill="#f4b63f"/>
+                <path d="M40 350C100 358 200 358 260 350" fill="none" stroke-width="1.6" opacity=".45"/>
+                <path d="M36 304C70 292 110 316 150 302C190 288 230 314 264 302L264 316C230 328 190 304 150 318C110 332 70 306 36 320Z" fill="#fff"/>
+              </g>
+              <g class="l2" stroke="#000" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+                <ellipse cx="208" cy="266" rx="34" ry="12" fill="#f05158"/><ellipse cx="150" cy="268" rx="34" ry="12" fill="#f05158"/><ellipse cx="92" cy="266" rx="34" ry="12" fill="#f05158"/>
+                <g fill="#f8aba3" stroke="none"><circle cx="80" cy="265" r="2.4"/><circle cx="100" cy="268" r="2.4"/><circle cx="142" cy="267" r="2.4"/><circle cx="160" cy="270" r="2.4"/><circle cx="200" cy="264" r="2.4"/><circle cx="218" cy="267" r="2.4"/></g>
+                <path d="M34 222C62 208 100 236 150 220C200 204 240 232 266 218L266 234C240 248 200 220 150 236C100 252 62 226 34 238Z" fill="#bb5560"/>
+                <path d="M38 222C64 210 100 236 150 220C200 206 238 230 262 219" fill="none" stroke="#f8aba3" stroke-width="4"/>
+                <path d="M40 184C66 172 92 196 120 184S170 172 196 186S246 194 262 180" fill="none" stroke="#dba211" stroke-width="7"/>
+                <path d="M120 186Q123 198 120 206M196 188Q199 198 196 204M70 182Q72 192 70 198" fill="none" stroke="#dba211" stroke-width="5"/>
+                <ellipse cx="88" cy="144" rx="32" ry="14" fill="#b87490"/><ellipse cx="150" cy="140" rx="32" ry="14" fill="#b87490"/><ellipse cx="212" cy="144" rx="32" ry="14" fill="#b87490"/>
+                <g fill="#f8aba3" stroke="none"><ellipse cx="88" cy="144" rx="21" ry="7.5"/><ellipse cx="150" cy="140" rx="21" ry="7.5"/><ellipse cx="212" cy="144" rx="21" ry="7.5"/></g>
+                <g fill="#bb5560" stroke="none"><circle cx="80" cy="144" r="1.7"/><circle cx="90" cy="141" r="1.7"/><circle cx="97" cy="146" r="1.7"/><circle cx="143" cy="139" r="1.7"/><circle cx="152" cy="142" r="1.7"/><circle cx="160" cy="138" r="1.7"/><circle cx="204" cy="144" r="1.7"/><circle cx="214" cy="141" r="1.7"/><circle cx="221" cy="146" r="1.7"/></g>
+              </g>
+              <g class="l1" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+                <path d="M30 98C30 42 92 22 150 22C208 22 270 42 270 98C270 112 30 112 30 98Z" fill="#f4b63f"/>
+                <path d="M62 70C80 50 108 40 138 38" fill="none" stroke="#fff" stroke-width="4" opacity=".6"/>
+                <g fill="#fff" stroke-width="1.3"><ellipse cx="112" cy="56" rx="4.5" ry="2.4" transform="rotate(-20 112 56)"/><ellipse cx="150" cy="44" rx="4.5" ry="2.4"/><ellipse cx="188" cy="54" rx="4.5" ry="2.4" transform="rotate(18 188 54)"/><ellipse cx="86" cy="80" rx="4.5" ry="2.4" transform="rotate(-30 86 80)"/><ellipse cx="132" cy="72" rx="4.5" ry="2.4" transform="rotate(10 132 72)"/><ellipse cx="172" cy="76" rx="4.5" ry="2.4" transform="rotate(-12 172 76)"/><ellipse cx="216" cy="78" rx="4.5" ry="2.4" transform="rotate(28 216 78)"/></g>
+              </g>
+            </svg>
           </div>
           <ul class="bag-lb">
-            <li style="--y:36%">pastrami</li>
-            <li style="--y:53%">honey mustard</li>
-            <li style="--y:65%">tomato</li>
-            <li style="--y:78%">cucumber</li>
+            <li style="--y:32.5%">figs</li>
+            <li style="--y:42%">honey</li>
+            <li style="--y:51.5%">smoked duck</li>
+            <li style="--y:61%">tomatoes</li>
+            <li style="--y:70.5%">cream cheese</li>
           </ul>
         </figure>
-        <p class="hand">sweet, sharp, stacked sky-high. Steve, Sergio and Siggi: make room.</p>
-        <p class="pen">only in november. then poof.</p>
+        <p class="hand">sweet figs, smoky duck, a drizzle of honey. december, dressed up.</p>
+        <p class="pen">only in december. then poof.</p>
       </article>
       <article class="nc hc" style="--c:var(--ink);--rot:1deg">
         <span class="hc-back" aria-hidden="true">BACK<br>FOR<br>WINTER<i>finally.</i></span>
@@ -832,6 +991,73 @@ h2{font-size:clamp(44px,7.4vw,108px)}
     </div>
   </div>
 </section>
+
+<!-- ================= DECEMBER 2026 · LE BON CADEAU: the gift voucher (take down after the holidays: see the CSS block of the same name) ================= -->
+<section id="gifts" data-k="8" data-name="gifts" aria-label="Gift vouchers">
+  <div class="bc-wave" aria-hidden="true"><i></i></div>
+  <div class="wrap">
+    <div class="bc-top">
+      <div class="bc-tx">
+        <p class="eye">LE BON CADEAU &#183; GIFT VOUCHERS &#183; DECEMBER 2026</p>
+        <p class="bc-label">LE BON CADEAU<i>the good gift.</i></p>
+        <h2>Give a <span class="mark">moment,<svg class="sc dr" viewBox="0 0 500 110" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M 30 68 L 466 28 M 27 88 L 467 49" style="--w:24"/></svg></span><br>not a <span class="x">thing.<svg class="sc dr" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 26 C 60 14, 120 30, 180 16 S 260 22, 296 12 M 10 14 C 90 24, 190 8, 290 26"/></svg></span></h2>
+        <p class="hand">the gift that doesn&#8217;t end up in a drawer.</p>
+        <p class="bc-lede">A Cereal Lovers gift voucher: for coffee at the caf&#233;, or for any course of our Barista Academy.</p>
+        <ul class="bc-for" aria-label="What the voucher is for">
+          <li style="--c:#fff;--rot:-1.5deg"><b>Coffee</b><span>at the caf&#233;, Place du Th&#233;&#226;tre</span></li>
+          <li style="--c:var(--acid);--rot:1.2deg"><b>Hobby</b><span>espresso or latte art, a Saturday morning at the atelier in Beggen</span></li>
+          <li style="--c:var(--jade);--rot:-.8deg"><b>Professional</b><span>the barista course, from bean to cup</span></li>
+          <li style="--c:var(--gold);--rot:1.6deg"><b>Private &amp; Master</b><span>made to measure</span></li>
+          <li style="--c:var(--silk);--rot:-1.2deg"><b>Team building</b><span>for the whole office</span></li>
+        </ul>
+        <p class="pen bc-val">value: the amount you choose, or a whole course.</p>
+      </div>
+      <div class="bc-ph">
+        <figure class="snap bc-card"><span class="tape" aria-hidden="true"></span>
+          <img src="img/b2/gift/voucher-card.webp" alt="Our gift voucher card: Cereal Lovers, enjoy your day, with lines for to, from, date, value and a message" width="1200" height="839" loading="lazy">
+          <figcaption>fits in a card. ends in a latte-art heart.</figcaption></figure>
+        <figure class="snap bc-box"><span class="tape r" aria-hidden="true"></span>
+          <img src="img/b2/gift/gift-box.webp" alt="A gift box wrapped in the shop: coffee N°18, tea and peanut butter under cellophane and a white ribbon" width="800" height="1000" loading="lazy">
+          <figcaption>packed in the shop, ribbon and all.</figcaption></figure>
+        <p class="bc-round">no size<br>to guess.</p>
+        <p class="bc-strip">zero wrapping. 100% memory.</p>
+        <svg class="sc pop bc-st" viewBox="0 0 240 240" aria-hidden="true"><path d="M 114 15 L 128 87 L 184 26 L 151 95 L 225 88 L 159 122 L 215 171 L 147 146 L 151 223 L 121 156 L 60 210 L 91 143 L 16 151 L 83 118 L 29 62 L 98 88 Z"/></svg>
+        <svg class="sc dr bc-hrt" viewBox="0 0 100 100" aria-hidden="true"><path pathLength="1" d="M50 85 C 20 60, 5 40, 20 22 C 32 8, 48 18, 50 30 C 52 18, 68 8, 80 22 C 95 40, 80 60, 50 85 Z"/></svg>
+      </div>
+    </div>
+
+    <div class="bc-how">
+      <p class="pen bc-howh">three ways to get it &#8595;</p>
+      <ol class="bc-ways">
+        <li style="--c:var(--acid);--rot:-1.4deg"><span class="no">01</span>
+          <svg class="sc dr" viewBox="0 0 100 100" aria-hidden="true"><path pathLength="1" d="M10 40 L18 16 L82 16 L90 40 Z M30 16 L26 40 M50 16 L50 40 M70 16 L74 40 M14 40 L14 88 L86 88 L86 40 M40 88 L40 60 L60 60 L60 88" style="--s:var(--ink);--w:3"/></svg>
+          <b>at the counter</b><span class="a">11C Place du Th&#233;&#226;tre</span><em>come by, ask, leave with it.</em></li>
+        <li style="--c:var(--jade);--rot:1deg"><span class="no">02</span>
+          <svg class="sc dr" viewBox="0 0 100 100" aria-hidden="true"><path pathLength="1" d="M10 24 L90 24 L90 78 L10 78 Z M10 24 L50 54 L90 24 M50 70 C 44 65, 41 61, 44 58 C 46 56, 49 57, 50 59 C 51 57, 54 56, 56 58 C 59 61, 56 65, 50 70 Z" style="--s:var(--ink);--w:3"/></svg>
+          <b>by post</b><span class="a">we mail it, beautifully</span><em>a real card, in a real envelope.</em></li>
+        <li style="--c:#fff;--rot:-.8deg"><span class="no">03</span>
+          <svg class="sc dr" viewBox="0 0 100 100" aria-hidden="true"><path pathLength="1" d="M32 8 L68 8 C72 8 74 10 74 14 L74 86 C74 90 72 92 68 92 L32 92 C28 92 26 90 26 86 L26 14 C26 10 28 8 32 8 Z M44 82 L56 82 M50 58 C 40 50, 36 42, 42 37 C 46 34, 50 37, 50 40 C 50 37, 54 34, 58 37 C 64 42, 60 50, 50 58 Z" style="--s:var(--ink);--w:3"/></svg>
+          <b>by email</b><span class="a">digital, in your inbox</span><em>perfect for last-minute.</em></li>
+      </ol>
+      <div class="bc-ask">
+        <a class="bc-btn" href="mailto:hello@cereallovers.lu?subject=Gift%20voucher">order a voucher &#8594;</a>
+        <p class="hand">or just ask our team. it&#8217;s their favourite bit.</p>
+      </div>
+    </div>
+
+    <div class="bc-27">
+      <div class="bc-27h">
+        <div><p class="eye">LEARN SOMETHING NEW IN 2027 &#183; THE NEXT OPEN GROUPS</p>
+          <h3>2027: this year<br>I learn <span class="ring">something.<svg class="sc dr" viewBox="0 0 460 400" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M 376 52 C 270 -4 65 11 30 169 C -9 344 164 399 338 358 C 467 330 474 124 376 52 M 375 54 C 277 19 88 11 47 147 C 6 294 115 387 293 371"/></svg></span></h3></div>
+        <p class="hand">give the course. they pick the morning and come and pour.</p>
+      </div>
+      <ol class="bc-tix" id="bcTix"></ol>
+      <a class="bc-more" href="#dates">every date, on the board &#8595;</a>
+    </div>
+  </div>
+  <div class="bc-wave b" aria-hidden="true"><i></i></div>
+</section>
+<!-- END DECEMBER 2026 · LE BON CADEAU -->
 
 <!-- ================= L'ACADÉMIE ================= -->
 <section id="s1" data-k="1" data-name="courses">
@@ -1188,7 +1414,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
           <img class="cut b2" src="img/b2/eat/bagel-vegan.webp" alt="Vegan bagel with cucumber, radish and salad" loading="lazy">
           <span class="tag tr">regular</span><span class="tag tv">vegan</span></div>
         <h3>Bagels</h3>
-        <ul class="menu"><li><b>Steve</b><span>cream cheese, tomato, cucumber</span></li><li><b>Sergio</b><span>+ ham, basil</span></li><li><b>Siggi</b><span>+ smoked salmon, dill</span></li><li class="vg"><b>Sam</b><span>hummus, onion, pepper</span></li><li class="vg"><b>Simon</b><span>vegan cream cheese</span></li><li class="vg"><b>Spencer</b><span>+ smoked tofu</span></li><li class="vg"><b>Sophie</b><span>vegan or regular cream cheese</span></li><li class="month"><b>Bagel of the month</b><span>pastrami, honey mustard, cucumber, tomato</span></li></ul>
+        <ul class="menu"><li><b>Steve</b><span>cream cheese, tomato, cucumber</span></li><li><b>Sergio</b><span>+ ham, basil</span></li><li><b>Siggi</b><span>+ smoked salmon, dill</span></li><li class="vg"><b>Sam</b><span>hummus, onion, pepper</span></li><li class="vg"><b>Simon</b><span>vegan cream cheese</span></li><li class="vg"><b>Spencer</b><span>+ smoked tofu</span></li><li class="vg"><b>Sophie</b><span>vegan or regular cream cheese</span></li><li class="month"><b>Bagel of the month</b><span>Le D&#233;lice de D&#233;cembre: cream cheese, smoked duck, figs, honey, tomatoes</span></li></ul>
       </article>
       <article class="eatc">
         <div class="eat-pics"><span class="splat-host" data-seed="33" data-c="#e8ff3a" aria-hidden="true"></span><span class="splat-host" data-seed="58" data-c="#5fc5bf" aria-hidden="true"></span>
@@ -1317,6 +1543,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
   <div class="wrap">
     <span class="vh">Index</span><span class="mg g-idx gi" aria-hidden="true"></span>
     <nav class="idx" aria-label="Index">
+      <!-- DECEMBER 2026 · LE BON CADEAU --><a href="#gifts"><svg class="ic" viewBox="0 0 100 100" aria-hidden="true"><path d="M14 40 L86 40 L86 88 L14 88 Z M8 28 L92 28 L92 40 L8 40 Z M50 28 L50 88 M50 28 C 40 10, 22 14, 30 24 C 34 28, 44 28, 50 28 C 56 28, 66 28, 70 24 C 78 14, 60 10, 50 28"/></svg><span>Gifts &#183; le bon cadeau</span></a>
       <a href="#s1"><svg class="ic" viewBox="0 0 240 240" aria-hidden="true"><path d="M 114 15 L 128 87 L 184 26 L 151 95 L 225 88 L 159 122 L 215 171 L 147 146 L 151 223 L 121 156 L 60 210 L 91 143 L 16 151 L 83 118 L 29 62 L 98 88 Z"/></svg><span>Courses &#183; the academy</span></a>
       <a href="#dates"><svg class="ic" viewBox="0 0 200 200" aria-hidden="true"><path d="M100 100 c 10 -5 20 5 15 15 c -6 14 -28 10 -30 -6 c -3 -22 26 -34 44 -20 c 22 17 12 52 -14 58 c -32 8 -58 -22 -48 -52 c 12 -36 58 -46 86 -20"/></svg><span>Dates &#183; the atelier</span></a>
       <a href="#wall"><svg class="ic" viewBox="0 0 100 100" aria-hidden="true"><path d="M30 12 L70 12 L70 88 L30 88 Z M44 78 L56 78"/></svg><span>The wall &#183; people, videos, you</span></a>
@@ -1639,6 +1866,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
 
     watch($('#doorList'));
     renderTown();
+    if(typeof renderGift === 'function') renderGift();   // DECEMBER 2026 · LE BON CADEAU
   }
 
   /* ---------- news cards with data-until leave the day after ---------- */
@@ -1672,6 +1900,30 @@ h2{font-size:clamp(44px,7.4vw,108px)}
     $('#town').style.display = ev.length ? '' : 'none';
     if(DATA.city && DATA.city.source) $('#town-src').textContent = T.src+L(DATA.city.source)+'.';
   }
+
+  /* ---------- DECEMBER 2026 · LE BON CADEAU: "learn something new in 2027", the next open groups from courses.json ---------- */
+  // the first three open sessions of 2027 (later ones move up as these pass); each ticket opens an email to order it as a voucher
+  var GT = {en:{subj:'Gift voucher', give:'give this one \u2192'}, fr:{subj:'Bon cadeau', give:'\u00e0 offrir \u2192'}}[LANG];
+  function renderGift(){
+    var box = $('#bcTix'); if(!box || !DATA) return;
+    var from = day('2027-01-01'), to = (DATA.signup && DATA.signup.email) || 'hello@cereallovers.lu';
+    var list = upcoming().filter(function(s){ return day(s.start) >= from; }).slice(0, 3);
+    box.innerHTML = list.map(function(s, i){
+      var c = course(s.course), sp = span(s), a = sp.start, b = sp.end, same = +a === +b;
+      var big = same ? a.getDate()+' '+MON[a.getMonth()]
+        : a.getMonth() === b.getMonth() ? a.getDate()+'\u2013'+b.getDate()+' '+MON[b.getMonth()]
+        : a.getDate()+' '+MON[a.getMonth()]+' \u2013 '+b.getDate()+' '+MON[b.getMonth()];
+      var small = (same ? T.WDF[a.getDay()] : WD[a.getDay()]+'\u2013'+WD[b.getDay()]) + ' \u00b7 ' + a.getFullYear();
+      var subj = GT.subj+' \u00b7 '+L(c.name)+' \u00b7 '+sp.label+' '+a.getFullYear();
+      return '<li><a class="tk" href="mailto:'+esc(to)+'?subject='+esc(encodeURIComponent(subj))+'" style="--c:'+esc(c.colour||'#fff')+';--rot:'+['-1.5deg','1.2deg','-.8deg'][i%3]+'">'
+        + '<p class="d">'+esc(big)+'<small>'+esc(small)+'</small></p>'
+        + '<p class="n">'+esc(L(c.name))+'</p>'
+        + (L(s.note) ? '<p class="h">'+esc(L(s.note))+'</p>' : '')
+        + '<span class="go">'+esc(GT.give)+'</span></a></li>';
+    }).join('');
+    box.hidden = !list.length;
+  }
+  /* ---------- END DECEMBER 2026 · LE BON CADEAU ---------- */
 
   /* ---------- bars, the sticker wall ---------- */
   var BARS = T.bars;
