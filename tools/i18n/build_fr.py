@@ -335,13 +335,13 @@ FR = [
   ('alt="One walnut caramel bar, with a pumpkin spice latte behind it"', 'alt="Une barre noix caramel, avec un pumpkin spice latte derrière"'),
   ('<p class="hand">walnuts piled high. caramel on top. crunch underneath.</p>', '<p class="hand">des noix à gogo. du caramel dessus. du croquant dessous.</p>'),
   ('<p class="pen">best friends with the pumpkin spice latte &#8593;</p>', '<p class="pen">la meilleure amie du pumpkin spice latte &#8593;</p>'),
-  # DECEMBER 2026 · LE BON CADEAU (the gift voucher campaign: delete these lines with the campaign, see en.html)
-  ('<b>LE BON CADEAU</b><span>give a moment, not a thing &#8595;</span>', '<b>LE BON CADEAU</b><span>offrez un moment, pas un objet &#8595;</span>'),
+  # DECEMBER 2026 · GIVE A MOMENT (the gift voucher campaign: delete these lines with the campaign, see en.html)
+  ('<b>GIVE A MOMENT, NOT A THING</b><span>gift vouchers, this way &#8595;</span>', '<b>OFFREZ UN MOMENT, PAS UN OBJET</b><span>les bons cadeaux, par ici &#8595;</span>'),
   ('<span class="w">Gifts</span>', '<span class="w">Cadeaux</span>'),
   ('data-name="gifts"', 'data-name="cadeaux"'),
   ('aria-label="Gift vouchers"', 'aria-label="Bons cadeaux"'),
-  ('LE BON CADEAU &#183; GIFT VOUCHERS &#183; DECEMBER 2026', 'LE BON CADEAU &#183; BONS CADEAUX &#183; D&#201;CEMBRE 2026'),
-  ('<i>the good gift.</i>', '<i>le cadeau qui a bon goût.</i>'),
+  ('GIFT VOUCHERS &#183; COFFEE OR A COURSE &#183; DECEMBER 2026', 'BONS CADEAUX &#183; UN CAFÉ OU UN COURS &#183; D&#201;CEMBRE 2026'),
+  ('DECEMBER GIFTS<i>for the ones who already have everything.</i>', 'CADEAUX DE D&#201;CEMBRE<i>pour ceux qui ont déjà tout.</i>'),
   ('<h2>Give a <span class="mark">moment,', '<h2>Offrez un <span class="mark">moment,'),
   ('</span><br>not a <span class="x">thing.<svg', '</span><br>pas un <span class="x">objet.<svg'),
   ('<p class="hand">the gift that doesn&#8217;t end up in a drawer.</p>', '<p class="hand">le cadeau qui ne finit pas dans un tiroir.</p>'),
@@ -357,9 +357,21 @@ FR = [
   ('alt="Our gift voucher card: Cereal Lovers, enjoy your day, with lines for to, from, date, value and a message"',
    'alt="Notre carte bon cadeau : Cereal Lovers, enjoy your day, avec des lignes pour le destinataire, l’expéditeur, la date, la valeur et un message"'),
   ('<figcaption>fits in a card. ends in a latte-art heart.</figcaption>', '<figcaption>tient dans une carte. finit en cœur de latte art.</figcaption>'),
-  ('alt="A gift box wrapped in the shop: coffee N°18, tea and peanut butter under cellophane and a white ribbon"',
-   'alt="Un coffret emballé à la boutique : le café N°18, du thé et du beurre de cacahuète sous cellophane, avec un ruban blanc"'),
-  ('<figcaption>packed in the shop, ribbon and all.</figcaption>', '<figcaption>emballé à la boutique, jusqu’au ruban.</figcaption>'),
+  ('alt="Two of our team in the shop, smiling: one holds up a gift voucher, the other a wrapped gift box"',
+   'alt="Deux membres de notre équipe à la boutique, tout sourire : l’un montre un bon cadeau, l’autre un coffret emballé"'),
+  ('<figcaption>a voucher in one hand, a box in the other.</figcaption>', '<figcaption>un bon dans une main, un coffret dans l’autre.</figcaption>'),
+  # creative moments, with Urban Therapy (round 2)
+  ('AND IN THE SHOP &#183; WITH OUR FRIENDS AT URBAN THERAPY', 'ET À LA BOUTIQUE &#183; AVEC NOS AMIS D’URBAN THERAPY'),
+  ('<h3>Gifts that make you <span class="mark">make<svg', '<h3>Des cadeaux qui donnent envie de <span class="mark">créer.<svg'),
+  ('</span> something.</h3>', '</span></h3>'),   # the full stop sits inside the highlight, so it never wraps alone
+  ('sketchbooks, watercolours, art markers, Paint &amp; Post. a gift that turns into an afternoon.',
+   'carnets de croquis, aquarelles, feutres d’artiste, Paint &amp; Post. un cadeau qui devient un après-midi.'),
+  ('alt="An Urban Therapy Sketch Art Studio sketchbook, flower drawings on the cover"', 'alt="Un carnet de croquis Sketch Art Studio d’Urban Therapy, des fleurs dessinées sur la couverture"'),
+  ('<figcaption>sketchbooks, flowers included.</figcaption>', '<figcaption>des carnets, fleurs comprises.</figcaption>'),
+  ('alt="An Urban Therapy watercolour tin, open, in front of the brand&#8217;s boxes"', 'alt="Une boîte d’aquarelle Urban Therapy, ouverte, devant les coffrets de la marque"'),
+  ('<figcaption>watercolours, in their tin.</figcaption>', '<figcaption>de l’aquarelle, dans sa boîte.</figcaption>'),
+  ('alt="Urban Therapy Paint &amp; Post: watercolour postcards to paint and send"', 'alt="Paint &amp; Post d’Urban Therapy : des cartes postales à peindre et à envoyer"'),
+  ('<figcaption>Paint &amp; Post: paint a postcard, then send it.</figcaption>', '<figcaption>Paint &amp; Post : peignez une carte, puis envoyez-la.</figcaption>'),
   ('<p class="bc-round">no size<br>to guess.</p>', '<p class="bc-round">pas de taille<br>à deviner.</p>'),
   ('<p class="bc-strip">zero wrapping. 100% memory.</p>', '<p class="bc-strip">zéro emballage. 100&#160;% souvenir.</p>'),
   ('three ways to get it &#8595;', 'trois façons de l’obtenir &#8595;'),
@@ -375,8 +387,8 @@ FR = [
   ('<h3>2027: this year<br>I learn <span class="ring">something.<svg', '<h3>2027 : cette année,<br>j’apprends <span class="ring">quelque chose.<svg'),
   ('<p class="hand">give the course. they pick the morning and come and pour.</p>', '<p class="hand">offrez le cours. on choisit sa matinée, et on vient verser.</p>'),
   ('every date, on the board &#8595;', 'toutes les dates, sur le tableau &#8595;'),
-  ('<span>Gifts &#183; le bon cadeau</span>', '<span>Cadeaux &#183; le bon cadeau</span>'),
-  # END DECEMBER 2026 · LE BON CADEAU
+  ('<span>Gifts &#183; give a moment</span>', '<span>Cadeaux &#183; offrez un moment</span>'),
+  # END DECEMBER 2026 · GIVE A MOMENT
   # footer
   ('<span>Courses &#183; the academy</span>', '<span>Cours &#183; l’académie</span>'),
   ('<span>Dates &#183; the atelier</span>', '<span>Dates &#183; l’atelier</span>'),

@@ -1,6 +1,6 @@
 {
   "_read_me": "This one file feeds the courses and the city dates on the site. A text can be one line for both languages, or {\"en\": \"...\", \"fr\": \"...\"}. Dates in YYYY-MM-DD. A session closes by itself on the day it starts (it leaves the list, and the 'updated' stamp moves to that day); add \"closed\": true to close one earlier, for example when it is full. A city event disappears the day after its last date. Change 'updated' whenever you edit. Prices only show when show_prices is true. A course with \"direct\": true is booked on its own site (book.url), so it gets no 'send me info' button.",
-  "updated": "2026-11-18",
+  "updated": "2026-12-01",
   "show_prices": false,
   "signup": {
     "endpoint": "",
@@ -32,7 +32,7 @@
         "en": "for home, for curiosity",
         "fr": "pour la maison, par curiosité"
       },
-      "colour": "#f8aba3",
+      "colour": "#f05158",
       "img": "img/b2/c-three-cups.webp",
       "hand": {
         "en": "for when your home espresso keeps disappointing you.",
@@ -81,7 +81,7 @@
         "fr": "PROFESSIONNEL"
       },
       "kicker": "Barista · du grain à la tasse",
-      "colour": "#5fc5bf",
+      "colour": "#7eb24f",
       "img": "img/b2/c-rosetta-pour.webp",
       "hand": {
         "en": "for people who serve coffee to the public. or want to.",
@@ -141,7 +141,7 @@
         "en": "built around your bar",
         "fr": "construit autour de votre bar"
       },
-      "colour": "#f4b63f",
+      "colour": "#5fc5bf",
       "img": "img/b2/c-bar-team.webp",
       "hand": {
         "en": "the same good coffee, four hundred times in a row, on a Saturday.",
@@ -192,7 +192,7 @@
         "en": "companies · HORECA · events",
         "fr": "entreprises · HORECA · événements"
       },
-      "colour": "#8dc15b",
+      "colour": "#b87490",
       "img": "img/b2/c-latte-grid.webp",
       "hand": {
         "en": "not a rope course. not a quiz.",
