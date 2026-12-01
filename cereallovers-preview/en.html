@@ -102,7 +102,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
   background-image:radial-gradient(rgba(0,0,0,.16) 1.15px,transparent 1.35px);background-size:9px 9px}
 
 /* the ink spine: seven pens drawing down the whole page */
-#spine{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+#spine{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden;will-change:transform;contain:layout paint style}
 #spine svg{position:absolute;left:0;width:100%;display:block;overflow:hidden}
 #spine path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1.02;stroke-dashoffset:1}
 
@@ -724,7 +724,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
    the news strip, the groovy wave band, the gift voucher section #gifts, the teaser sticker in the news.
    To take it all down after the holidays, delete:
      1. this CSS block, down to "END DECEMBER 2026 · GIVE A MOMENT";
-     2. in the page, everything marked <!-- DECEMBER 2026 · GIVE A MOMENT -->: the teaser in #news,
+     2. in the page, everything marked <!-- DECEMBER 2026 · GIVE A MOMENT -->: the team building 2027 band (aside.tb27) above #news, the teaser in #news,
         section #gifts, and the "Gifts" links in the header rail and in the footer index;
      3. in the script, the block marked DECEMBER 2026 · GIVE A MOMENT (renderGift; its one guarded
         call in render() is harmless and can stay or go);
@@ -742,11 +742,16 @@ h2{font-size:clamp(44px,7.4vw,108px)}
 @keyframes bc-fall2{to{transform:translate3d(0,420px,0)}}
 @keyframes bc-slide{to{transform:translate3d(-240px,0,0)}}
 /* the news strip: a few soft stars on the cobalt */
-#news{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cpath d='M41.2 37.1 L42.3 41.8 L46.9 43.0 L42.8 45.5 L43.1 50.3 L39.5 47.1 L35.0 48.9 L36.9 44.4 L33.8 40.7 L38.6 41.2Z' fill='rgba(255,255,255,.55)'/%3E%3Cpath d='M190 64V76M184 70H196' stroke='rgba(232,255,58,.6)' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='120' cy='140' r='2.6' fill='rgba(255,255,255,.5)'/%3E%3Cpath d='M224.8 191.1 L226.8 193.9 L230.2 193.4 L228.2 196.2 L229.8 199.2 L226.5 198.2 L224.1 200.6 L224.1 197.2 L221.0 195.7 L224.3 194.6Z' fill='rgba(255,255,255,.45)'/%3E%3Cpath d='M64 209V219M59 214H69' stroke='rgba(255,255,255,.4)' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='150' cy='30' r='2' fill='rgba(232,255,58,.55)'/%3E%3C/svg%3E");background-size:260px 260px}
+/* the opening, winter 2026: a pale frosty sky instead of the cobalt, hearts, stars and snow in the toolbox colours */
+#news{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='280'%3E%3Cpath transform='translate(46 52) scale(1.5)' d='M0 4C-6-2-10-8-5-11C-2-13 0-10 0-8C0-10 2-13 5-11C10-8 6-2 0 4Z' fill='%23f05158' fill-opacity='.55'/%3E%3Cpath transform='translate(214 196) scale(1.3) rotate(12)' d='M0 4C-6-2-10-8-5-11C-2-13 0-10 0-8C0-10 2-13 5-11C10-8 6-2 0 4Z' fill='%23f8aba3'/%3E%3Cpath transform='translate(196 58) scale(1.1)' d='M0-9L2.2-3 8.6-2.8 3.6 1.2 5.3 7.4 0 3.8-5.3 7.4-3.6 1.2-8.6-2.8-2.2-3Z' fill='%23dba211' fill-opacity='.7'/%3E%3Cpath transform='translate(70 220) scale(.8)' d='M0-9L2.2-3 8.6-2.8 3.6 1.2 5.3 7.4 0 3.8-5.3 7.4-3.6 1.2-8.6-2.8-2.2-3Z' fill='%23bb5560' fill-opacity='.45'/%3E%3Cpath transform='translate(128 132)' d='M-8 0H8M0-8V8M-5.6-5.6L5.6 5.6M5.6-5.6L-5.6 5.6' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3Cpath transform='translate(250 110) scale(.7)' d='M-8 0H8M0-8V8M-5.6-5.6L5.6 5.6M5.6-5.6L-5.6 5.6' stroke='%235fc5bf' stroke-width='2.6' stroke-linecap='round' fill='none' stroke-opacity='.8'/%3E%3Cpath transform='translate(22 150) scale(.6)' d='M-8 0H8M0-8V8M-5.6-5.6L5.6 5.6M5.6-5.6L-5.6 5.6' stroke='%23fff' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='150' cy='30' r='2.6' fill='%23fff'/%3E%3Ccircle cx='100' cy='90' r='2' fill='%23fff'/%3E%3Ccircle cx='240' cy='250' r='2.4' fill='%23fff'/%3E%3Ccircle cx='160' cy='240' r='1.8' fill='%23fff'/%3E%3Ccircle cx='30' cy='100' r='1.6' fill='%235fc5bf' fill-opacity='.7'/%3E%3Ccircle cx='260' cy='20' r='2' fill='%23fff'/%3E%3C/svg%3E") 0 0/280px 280px,linear-gradient(180deg,#cde3f3 0%,#e3f0f9 55%,#f3f9fd 100%);color:var(--ink);padding-top:64px}
+#news h2,#news .nw-head .hand{color:var(--ink)}
+#news .nw-head .eye{color:var(--wine)}
+#news .bag-c{--c:var(--beet)!important} #news .psl-c{--c:var(--gold)!important}
+@media (max-width:620px){#news{padding-top:52px}}
 
 /* the teaser in the news head: the way down to the vouchers */
-.bc-teaser{display:inline-block;align-self:center;background:var(--acid);color:var(--ink);border:2px solid var(--ink);padding:12px 16px 10px;rotate:-3deg;
-  text-decoration:none;box-shadow:6px 6px 0 var(--marker);transition:rotate .15s, translate .15s}
+.bc-teaser{display:inline-block;align-self:center;background:#fff;color:var(--ink);border:2px solid var(--ink);padding:12px 16px 10px;rotate:-3deg;
+  text-decoration:none;box-shadow:6px 6px 0 var(--coral);transition:rotate .15s, translate .15s}
 .bc-teaser b{display:block;font-family:var(--mk);font-weight:400;font-size:clamp(20px,2vw,26px);line-height:1}
 .bc-teaser span{display:block;font-family:var(--pen);font-size:23px;line-height:1;margin-top:5px}
 .bc-teaser:hover{rotate:0deg;translate:0 -3px}
@@ -854,10 +859,27 @@ h2{font-size:clamp(44px,7.4vw,108px)}
 }
 /* motion only for those who want it, and only on big screens */
 @media (min-width:861px) and (prefers-reduced-motion:no-preference){
-  #doors::before,#granola::before,#coffee::before,#eat::before,#visit::before{animation:bc-fall 50s linear infinite}
-  #doors::after,#granola::after,#coffee::after,#eat::after,#visit::after{animation:bc-fall2 86s linear infinite}
+  /* the confetti stays still (1 Dec, speed): ten moving full-height layers cost too much while scrolling */
   .bc-wave i{animation:bc-slide 9s linear infinite}
 }
+
+/* DECEMBER 2026 · GIVE A MOMENT: the team building 2027 band, on top of the page */
+.tb27{position:relative;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='54'%3E%3Cpath d='M0 4Q60 34 120 4T240 4' fill='none' stroke='%23f4b63f' stroke-width='2.4'/%3E%3Cpath d='M40 20V27' stroke='%23f4b63f' stroke-width='1.6'/%3E%3Cpath transform='translate(40 34) scale(1.2)' d='M0 4C-6-2-10-8-5-11C-2-13 0-10 0-8C0-10 2-13 5-11C10-8 6-2 0 4Z' fill='%23f8aba3'/%3E%3Cpath d='M96 18V25' stroke='%23f4b63f' stroke-width='1.6'/%3E%3Cpath transform='translate(96 33) scale(.9)' d='M0-9L2.2-3 8.6-2.8 3.6 1.2 5.3 7.4 0 3.8-5.3 7.4-3.6 1.2-8.6-2.8-2.2-3Z' fill='%23f4b63f'/%3E%3Ccircle cx='120' cy='9' r='3.2' fill='%23fff'/%3E%3Cpath d='M160 18V26' stroke='%23f4b63f' stroke-width='1.6'/%3E%3Cpath transform='translate(160 34) scale(1)' d='M0 4C-6-2-10-8-5-11C-2-13 0-10 0-8C0-10 2-13 5-11C10-8 6-2 0 4Z' fill='%23fff'/%3E%3Cpath d='M206 20V26' stroke='%23f4b63f' stroke-width='1.6'/%3E%3Cpath transform='translate(206 34) scale(.85)' d='M0-9L2.2-3 8.6-2.8 3.6 1.2 5.3 7.4 0 3.8-5.3 7.4-3.6 1.2-8.6-2.8-2.2-3Z' fill='%235fc5bf'/%3E%3C/svg%3E") 0 60px/240px 54px repeat-x,radial-gradient(rgba(255,255,255,.22) 1.3px,transparent 1.6px) 0 0/22px 22px,var(--wine);color:#fff;padding:132px 0 44px;border-bottom:2px solid var(--ink)}
+.tb27-in{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px 40px;align-items:end}
+.tb27-tag{display:inline-block;margin:0 0 14px;background:var(--gold);color:var(--ink);border:2px solid var(--ink);font:700 11px/1 var(--sans);letter-spacing:.16em;padding:9px 11px 8px;rotate:-2deg}
+.tb27-h{font-size:clamp(30px,3.6vw,52px);line-height:.92;letter-spacing:-.04em;margin:0 0 14px;color:#fff;text-transform:uppercase}
+.tb27-h em{font-style:normal;color:var(--gold)}
+.tb27-l{font-family:var(--hand);font-size:clamp(19px,2vw,26px);line-height:1.1;margin:0 0 16px;max-width:36ch}
+.tb27-ch{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.tb27-ch li{background:#fff;color:var(--ink);border:2px solid var(--ink);font-family:var(--mk);font-size:clamp(15px,1.5vw,19px);line-height:1;padding:8px 11px 6px;rotate:-1.5deg;box-shadow:3px 3px 0 var(--ink)}
+.tb27-ch li:nth-child(2n){rotate:1.8deg;background:var(--beet)} .tb27-ch li:nth-child(3){background:var(--jade)}
+.tb27-f{font:700 11px/1.5 var(--sans);letter-spacing:.12em;text-transform:uppercase;margin:0;opacity:.92}
+.tb27-cta{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding-bottom:6px}
+.tb27-btn{display:inline-block;background:var(--gold);color:var(--ink);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink);font:700 13px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;padding:18px 22px 17px;text-decoration:none;rotate:-1.5deg;transition:rotate .15s, translate .15s}
+.tb27-btn:hover{rotate:0deg;translate:0 -3px}
+.tb27-alt{font-family:var(--pen);font-size:clamp(24px,2.3vw,30px);line-height:1;color:#fff}
+.tb27-cup{position:absolute;right:4%;top:120px;width:86px;height:86px;opacity:.95}
+@media (max-width:860px){.tb27{padding:168px 0 36px;background-position:0 84px,0 0,0 0}.tb27-in{grid-template-columns:1fr}.tb27-cup{width:54px;height:54px;top:156px;right:5%}}
 /* END DECEMBER 2026 · GIVE A MOMENT */
 </style>
 </head>
@@ -893,6 +915,30 @@ h2{font-size:clamp(44px,7.4vw,108px)}
 <div class="page" id="page">
 <div id="spine" aria-hidden="true"></div>
 
+<!-- DECEMBER 2026 · GIVE A MOMENT: team building 2027 band -->
+<aside class="tb27" aria-label="Team building 2027">
+  <svg class="sc dr tb27-cup" viewBox="0 0 100 100" aria-hidden="true" style="--s:#fff;--w:3"><path pathLength="1" d="M18 38 L78 38 L72 82 C71 88 67 90 62 90 L34 90 C29 90 25 88 24 82 Z M78 46 C92 46 92 66 75 66 M36 28 C32 20 40 16 36 8 M50 28 C46 20 54 16 50 8 M64 28 C60 20 68 16 64 8"/></svg>
+  <div class="wrap tb27-in">
+    <div class="tb27-tx">
+      <p class="tb27-tag">TEAM BUILDING 2027</p>
+      <h2 class="tb27-h">Your team&#8217;s Christmas gift: <em>a morning behind the bar.</em></h2>
+      <p class="tb27-l">we come to you with the whole bar from ExpoGast: machines, grinders, cups, and us.</p>
+      <ul class="tb27-ch">
+        <li>latte art battle</li>
+        <li>cupping &amp; tasting</li>
+        <li>blend your own</li>
+        <li>coffee &amp; chocolate</li>
+      </ul>
+      <p class="tb27-f">90 minutes to half a day &#183; small or big groups &#183; your office, or our atelier in Beggen</p>
+    </div>
+    <div class="tb27-cta">
+      <a class="tb27-btn" href="mailto:hello@cereallovers.lu?subject=Team%20building%202027">plan 2027 with us &#8594;</a>
+      <a class="tb27-alt" href="#gifts">or a gift voucher for each of them &#8595;</a>
+    </div>
+  </div>
+</aside>
+<!-- END team building 2027 band -->
+
 <!-- ================= NEWS ================= -->
 <section id="news" aria-label="News">
   <div class="wrap">
@@ -923,7 +969,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
         <svg class="sc pop" viewBox="0 0 240 240" style="left:-26px;bottom:-30px;width:70px;height:70px;--s:var(--red);--w:3" aria-hidden="true"><path d="M 114 15 L 128 87 L 184 26 L 151 95 L 225 88 L 159 122 L 215 171 L 147 146 L 151 223 L 121 156 L 60 210 L 91 143 L 16 151 L 83 118 L 29 62 L 98 88 Z"/></svg>
       </article>
       <article class="nc bag-c" style="--c:var(--marker);--rot:1.6deg">
-        <span class="splat-host" data-seed="73" data-c="#e8ff3a" aria-hidden="true"></span>
+        <span class="splat-host" data-seed="73" data-c="#ffffff" aria-hidden="true"></span>
         <span class="sticker" style="background:var(--acid);color:var(--ink);rotate:-4deg">DECEMBER</span>
         <p class="eye">BAGEL OF THE MONTH</p>
         <h3>Le Délice<br>de Décembre.</h3>
@@ -985,7 +1031,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
         </div>
       </article>
       <article class="nc psl-c" style="--c:var(--orange);--rot:-.8deg">
-        <span class="splat-host" data-seed="88" data-c="#e8ff3a" aria-hidden="true"></span>
+        <span class="splat-host" data-seed="88" data-c="#ffffff" aria-hidden="true"></span>
         <span class="sticker" style="background:var(--acid);color:var(--ink);rotate:-5deg">FAVE DRINK</span>
         <p class="eye">THE FAVE DRINK IS</p>
         <p class="back">BAAACKKKK</p>
@@ -994,7 +1040,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
         <svg class="sc dr ic" viewBox="0 0 120 110" aria-hidden="true"><path pathLength="1" d="M 60 30 C 20 30 8 62 20 82 C 32 102 88 102 100 82 C 112 62 100 30 60 30 M 60 30 C 46 50 46 82 60 100 M 60 30 C 74 50 74 82 60 100 M 60 30 L 62 14 C 66 9 73 11 76 16" style="--s:var(--ink);--w:3"/></svg>
       </article>
       <article class="nc wal-c" style="--c:var(--jade);--rot:1.4deg">
-        <span class="splat-host" data-seed="91" data-c="#ef4ea2" aria-hidden="true"></span>
+        <span class="splat-host" data-seed="91" data-c="#f8aba3" aria-hidden="true"></span>
         <span class="sticker" style="background:var(--marker);rotate:5deg">NEW</span>
         <p class="eye">THE SUPER AUTUMN BAR</p>
         <h3>Walnut<br><span class="mark">caramel.<svg class="sc dr" viewBox="0 0 500 110" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M 30 68 L 466 28 M 27 88 L 467 49" style="--w:22"/></svg></span></h3>
@@ -1109,7 +1155,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
 
       <div class="collage">
         <figure class="snap ph1" style="margin:0"><span class="tape" aria-hidden="true"></span>
-          <img src="img/b2/c-rosetta.webp" alt="Two flat whites with rosetta latte art, poured on the course" fetchpriority="high"></figure>
+          <img src="img/b2/c-rosetta.webp" alt="Two flat whites with rosetta latte art, poured on the course" loading="lazy" decoding="async"></figure>
         <div class="stamp" aria-hidden="true">
           <svg viewBox="0 0 142 142"><defs><path id="sc1" d="M71,71 m-56,0 a56,56 0 1,1 112,0 a56,56 0 1,1 -112,0"/></defs>
             <circle cx="71" cy="71" r="69" fill="#e8ff3a" stroke="#000" stroke-width="2"/>
@@ -1118,8 +1164,8 @@ h2{font-size:clamp(44px,7.4vw,108px)}
         </div>
         <svg class="sc pop st1" viewBox="0 0 240 240" aria-hidden="true"><path d="M 114 15 L 128 87 L 184 26 L 151 95 L 225 88 L 159 122 L 215 171 L 147 146 L 151 223 L 121 156 L 60 210 L 91 143 L 16 151 L 83 118 L 29 62 L 98 88 Z"/></svg>
         <svg class="sc dr spiral" viewBox="0 0 200 200" aria-hidden="true"><path pathLength="1" d="M100 100 c 10 -5 20 5 15 15 c -6 14 -28 10 -30 -6 c -3 -22 26 -34 44 -20 c 22 17 12 52 -14 58 c -32 8 -58 -22 -48 -52 c 12 -36 58 -46 86 -20"/></svg>
-        <img class="face" src="el/face.webp" alt="" aria-hidden="true">
-        <img class="inkb" src="el/ink.webp" alt="" aria-hidden="true">
+        <img class="face" src="el/face.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">
+        <img class="inkb" src="el/ink.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">
 
         <form class="note" id="note" novalidate>
           <span class="tape" aria-hidden="true"></span>
@@ -1231,12 +1277,12 @@ h2{font-size:clamp(44px,7.4vw,108px)}
     <div class="pins">
       <figure class="pin snap" style="--rot:-2.5deg;--pc:var(--red)"><span class="tack" aria-hidden="true"></span>
         <div class="phone"><span class="live">live</span>
-          <video src="img/b2/live/team.mp4" poster="img/b2/live/team.webp" muted loop playsinline preload="none" aria-label="Video: our team behind the bar"></video>
+          <video src="img/b2/live/team.mp4" data-poster="img/b2/live/team.webp" muted loop playsinline preload="none" aria-label="Video: our team behind the bar"></video>
           <button class="snd" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z"/><path class="w1" d="M17 9.5 L21.5 14 M21.5 9.5 L17 14"/><path class="w2" d="M16.5 9 C18 10.5 18 13.5 16.5 15 M19 6.5 C22 9.5 22 14.5 19 17.5"/></svg><span class="w1">tap for sound</span><span class="w2">sound off</span></button></div>
         <figcaption>behind the bar. live.</figcaption></figure>
       <figure class="pin snap" style="--rot:1.8deg;--pc:var(--acid)"><span class="tack" aria-hidden="true"></span>
         <div class="phone"><span class="live">live</span>
-          <video src="img/b2/live/latte-green.mp4" poster="img/b2/live/latte-green.webp" muted loop playsinline preload="none" aria-label="Video: Laura pours green latte art onto a pink latte"></video>
+          <video src="img/b2/live/latte-green.mp4" data-poster="img/b2/live/latte-green.webp" muted loop playsinline preload="none" aria-label="Video: Laura pours green latte art onto a pink latte"></video>
           <button class="snd" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z"/><path class="w1" d="M17 9.5 L21.5 14 M21.5 9.5 L17 14"/><path class="w2" d="M16.5 9 C18 10.5 18 13.5 16.5 15 M19 6.5 C22 9.5 22 14.5 19 17.5"/></svg><span class="w1">tap for sound</span><span class="w2">sound off</span></button></div>
         <figcaption>pink, then green. laura pours.</figcaption></figure>
       <figure class="pin snap" style="--rot:2deg;--pc:var(--acid)"><span class="tack" aria-hidden="true"></span>
@@ -1245,7 +1291,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
         <img src="img/b2/wall/cucumber.webp" alt="A team member slicing cucumber in blue gloves at the bar" loading="lazy"><figcaption>cucumber o&#8217;clock. gloves on.</figcaption></figure>
       <figure class="pin snap" style="--rot:-1.5deg;--pc:var(--marker)"><span class="tack" aria-hidden="true"></span>
         <div class="phone"><span class="live">live</span>
-          <video src="img/b2/live/walnut.mp4" poster="img/b2/live/walnut.webp" muted loop playsinline preload="none" aria-label="Video: the walnut caramel bar on the counter"></video>
+          <video src="img/b2/live/walnut.mp4" data-poster="img/b2/live/walnut.webp" muted loop playsinline preload="none" aria-label="Video: the walnut caramel bar on the counter"></video>
           <button class="snd" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z"/><path class="w1" d="M17 9.5 L21.5 14 M21.5 9.5 L17 14"/><path class="w2" d="M16.5 9 C18 10.5 18 13.5 16.5 15 M19 6.5 C22 9.5 22 14.5 19 17.5"/></svg><span class="w1">tap for sound</span><span class="w2">sound off</span></button></div>
         <figcaption>walnut caramel. autumn&#8217;s here.</figcaption></figure>
       <a class="pin slot" href="https://www.instagram.com/cerealloves/" target="_blank" rel="noopener" style="--rot:-1.5deg;--pc:var(--marker)"><span class="tack" aria-hidden="true"></span>
@@ -1266,21 +1312,21 @@ h2{font-size:clamp(44px,7.4vw,108px)}
         <img src="img/b2/wall/counter-long.webp" alt="The long counter, the shelves and the lamps" loading="lazy"><figcaption>the whole counter, end to end.</figcaption></figure>
       <figure class="pin snap" style="--rot:2deg;--pc:var(--acid)"><span class="tack" aria-hidden="true"></span>
         <div class="phone"><span class="live">live</span>
-          <video src="img/b2/live/jars.mp4" poster="img/b2/live/jars.webp" muted loop playsinline preload="none" aria-label="Video: the granola jars on the shelf"></video>
+          <video src="img/b2/live/jars.mp4" data-poster="img/b2/live/jars.webp" muted loop playsinline preload="none" aria-label="Video: the granola jars on the shelf"></video>
           <button class="snd" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z"/><path class="w1" d="M17 9.5 L21.5 14 M21.5 9.5 L17 14"/><path class="w2" d="M16.5 9 C18 10.5 18 13.5 16.5 15 M19 6.5 C22 9.5 22 14.5 19 17.5"/></svg><span class="w1">tap for sound</span><span class="w2">sound off</span></button></div>
         <figcaption>four jars. one shelf. sound on.</figcaption></figure>
       <figure class="pin snap sq" style="--rot:-2.5deg;--pc:var(--acid)"><span class="tack" aria-hidden="true"></span>
         <img src="img/b2/wall/cookies.webp" alt="The cookie box on the counter, full" loading="lazy"><figcaption>the cookie box. full. for now.</figcaption></figure>
       <figure class="pin snap" style="--rot:-1.8deg;--pc:var(--marker)"><span class="tack" aria-hidden="true"></span>
         <div class="phone"><span class="live">live</span>
-          <video src="img/b2/live/latte-pink.mp4" poster="img/b2/live/latte-pink.webp" muted loop playsinline preload="none" aria-label="Video: Laura pours pink latte art onto a golden latte"></video>
+          <video src="img/b2/live/latte-pink.mp4" data-poster="img/b2/live/latte-pink.webp" muted loop playsinline preload="none" aria-label="Video: Laura pours pink latte art onto a golden latte"></video>
           <button class="snd" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z"/><path class="w1" d="M17 9.5 L21.5 14 M21.5 9.5 L17 14"/><path class="w2" d="M16.5 9 C18 10.5 18 13.5 16.5 15 M19 6.5 C22 9.5 22 14.5 19 17.5"/></svg><span class="w1">tap for sound</span><span class="w2">sound off</span></button></div>
         <figcaption>gold, then pink. sound on.</figcaption></figure>
       <figure class="pin snap" style="--rot:-3deg;--pc:var(--marker)"><span class="tack" aria-hidden="true"></span>
         <img src="img/b2/wall/granola-close.webp" alt="A bowl of granola held out in gloved hands" loading="lazy"><figcaption>granola, the real size</figcaption></figure>
       <figure class="pin snap" style="--rot:2.5deg;--pc:var(--orange)"><span class="tack" aria-hidden="true"></span>
         <div class="phone"><span class="live">live</span>
-          <video src="img/b2/live/trays.mp4" poster="img/b2/live/trays.webp" muted loop playsinline preload="none" aria-label="Video: four trays of bars, before they are cut"></video>
+          <video src="img/b2/live/trays.mp4" data-poster="img/b2/live/trays.webp" muted loop playsinline preload="none" aria-label="Video: four trays of bars, before they are cut"></video>
           <button class="snd" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z"/><path class="w1" d="M17 9.5 L21.5 14 M21.5 9.5 L17 14"/><path class="w2" d="M16.5 9 C18 10.5 18 13.5 16.5 15 M19 6.5 C22 9.5 22 14.5 19 17.5"/></svg><span class="w1">tap for sound</span><span class="w2">sound off</span></button></div>
         <figcaption>four trays, before the knife.</figcaption></figure>
       <figure class="pin snap" style="--rot:1deg;--pc:var(--red)"><span class="tack" aria-hidden="true"></span>
@@ -1301,7 +1347,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
         <img src="img/b2/wall/marble-cake.webp" alt="Slices of marble cake in the case" loading="lazy"><figcaption>marble cake. cut thick.</figcaption></figure>
       <figure class="pin snap" style="--rot:2.2deg;--pc:var(--cobalt)"><span class="tack" aria-hidden="true"></span>
         <div class="phone"><span class="live">live</span>
-          <video src="img/b2/live/granola-gold.mp4" poster="img/b2/live/granola-gold.webp" muted loop playsinline preload="none" aria-label="Video: Kurkuma Gold granola up close"></video>
+          <video src="img/b2/live/granola-gold.mp4" data-poster="img/b2/live/granola-gold.webp" muted loop playsinline preload="none" aria-label="Video: Kurkuma Gold granola up close"></video>
           <button class="snd" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z"/><path class="w1" d="M17 9.5 L21.5 14 M21.5 9.5 L17 14"/><path class="w2" d="M16.5 9 C18 10.5 18 13.5 16.5 15 M19 6.5 C22 9.5 22 14.5 19 17.5"/></svg><span class="w1">tap for sound</span><span class="w2">sound off</span></button></div>
         <figcaption>crunch, in gold. sound on.</figcaption></figure>
       <a class="pin soc" href="https://www.facebook.com/cereallovers/" target="_blank" rel="noopener" style="--rot:1.5deg;--c:var(--beet);--pc:var(--cobalt)"><span class="tack" aria-hidden="true"></span>
@@ -1534,7 +1580,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
           <figcaption>quatre granolas, trois cafés, un mur.</figcaption></figure>
         <figure class="snap walkin" style="--rot:-4deg;--pc:var(--red)"><span class="tack" aria-hidden="true"></span>
           <div class="phone"><span class="live">live</span>
-            <video src="img/b2/live/walk.mp4" poster="img/b2/live/walk.webp" muted loop playsinline preload="none" aria-label="Video: walking in to the counter"></video>
+            <video src="img/b2/live/walk.mp4" data-poster="img/b2/live/walk.webp" muted loop playsinline preload="none" aria-label="Video: walking in to the counter"></video>
             <button class="snd" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z"/><path class="w1" d="M17 9.5 L21.5 14 M21.5 9.5 L17 14"/><path class="w2" d="M16.5 9 C18 10.5 18 13.5 16.5 15 M19 6.5 C22 9.5 22 14.5 19 17.5"/></svg><span class="w1">tap for sound</span><span class="w2">sound off</span></button></div>
           <figcaption>come in. this is the counter.</figcaption></figure>
       </div>
@@ -2053,6 +2099,13 @@ h2{font-size:clamp(44px,7.4vw,108px)}
   if(io) new IntersectionObserver(function(es, ob){ es.forEach(function(e){ if(e.isIntersecting){ splatAt($('#finWrap'), 31, '#e8ff3a', $('#finBtn')); ob.disconnect(); } }); },{threshold:.8}).observe($('#finWrap'));
 
   /* ---------- the wall: videos play while they are on screen, muted; one tap and that one has sound ---------- */
+  /* speed (1 Dec 2026): the video covers load only when they come near the screen, not all at once on arrival */
+  (function(){
+    var vs = $$('video[data-poster]'), set = function(v){ v.poster = v.getAttribute('data-poster'); v.removeAttribute('data-poster'); };
+    if(!('IntersectionObserver' in window)){ vs.forEach(set); return; }
+    var ob = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ set(e.target); ob.unobserve(e.target); } }); }, {rootMargin:'900px 0px'});
+    vs.forEach(function(v){ ob.observe(v); });
+  })();
   var vids = $$('.phone video'), amb = $('#amb'), ambA = $('#ambA'), ambOn = false, ambWas = false, fadeT = null;
   function soundState(v){ var b = v.parentNode.querySelector('.snd'); b.classList.toggle('on', !v.muted); b.setAttribute('aria-pressed', String(!v.muted)); }
   vids.forEach(function(v){

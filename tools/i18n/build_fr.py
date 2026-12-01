@@ -388,6 +388,16 @@ FR = [
   ('<p class="hand">give the course. they pick the morning and come and pour.</p>', '<p class="hand">offrez le cours. on choisit sa matinée, et on vient verser.</p>'),
   ('every date, on the board &#8595;', 'toutes les dates, sur le tableau &#8595;'),
   ('<span>Gifts &#183; give a moment</span>', '<span>Cadeaux &#183; offrez un moment</span>'),
+  ('<aside class="tb27" aria-label="Team building 2027">', '<aside class="tb27" aria-label="Team building 2027">'),
+  ('<h2 class="tb27-h">Your team&#8217;s Christmas gift: <em>a morning behind the bar.</em></h2>', '<h2 class="tb27-h">Le cadeau de No&#235;l de votre &#233;quipe : <em>une matin&#233;e derri&#232;re le bar.</em></h2>'),
+  ('<p class="tb27-l">we come to you with the whole bar from ExpoGast: machines, grinders, cups, and us.</p>', '<p class="tb27-l">on vient chez vous avec tout le bar d&#8217;ExpoGast : machines, moulins, tasses, et nous.</p>'),
+  ('<li>latte art battle</li>', '<li>battle de latte art</li>'),
+  ('<li>cupping &amp; tasting</li>', '<li>cupping &amp; d&#233;gustation</li>'),
+  ('<li>blend your own</li>', '<li>votre propre assemblage</li>'),
+  ('<li>coffee &amp; chocolate</li>', '<li>caf&#233; &amp; chocolat</li>'),
+  ('90 minutes to half a day &#183; small or big groups &#183; your office, or our atelier in Beggen', 'de 90 minutes &#224; une demi-journ&#233;e &#183; petits ou grands groupes &#183; dans vos bureaux, ou &#224; notre atelier de Beggen'),
+  ('subject=Team%20building%202027">plan 2027 with us &#8594;</a>', 'subject=Team%20building%202027">pr&#233;parons 2027 ensemble &#8594;</a>'),
+  ('<a class="tb27-alt" href="#gifts">or a gift voucher for each of them &#8595;</a>', '<a class="tb27-alt" href="#gifts">ou un bon cadeau pour chacun &#8595;</a>'),
   # END DECEMBER 2026 · GIVE A MOMENT
   # footer
   ('<span>Courses &#183; the academy</span>', '<span>Cours &#183; l’académie</span>'),
