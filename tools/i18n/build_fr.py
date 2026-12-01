@@ -353,7 +353,7 @@ FR = [
   ('<b>Professional</b><span>the barista course, from bean to cup</span>', '<b>Professionnel</b><span>la formation barista, du grain à la tasse</span>'),
   ('<b>Private &amp; Master</b><span>made to measure</span>', '<b>Privé &amp; Master</b><span>sur mesure</span>'),
   ('<b>Team building</b><span>for the whole office</span>', '<b>Team building</b><span>pour tout le bureau</span>'),
-  ('value: the amount you choose, or a whole course.', 'valeur : le montant de votre choix, ou un cours entier.'),
+  ('a Hobby course voucher: 175&#8239;&#8364;. every other voucher: any amount you like.', 'bon cours Hobby : 175&#8239;&#8364;. tous les autres bons : le montant de votre choix.'),
   ('alt="Our gift voucher card: Cereal Lovers, enjoy your day, with lines for to, from, date, value and a message"',
    'alt="Notre carte bon cadeau : Cereal Lovers, enjoy your day, avec des lignes pour le destinataire, l’expéditeur, la date, la valeur et un message"'),
   ('<figcaption>fits in a card. ends in a latte-art heart.</figcaption>', '<figcaption>tient dans une carte. finit en cœur de latte art.</figcaption>'),
