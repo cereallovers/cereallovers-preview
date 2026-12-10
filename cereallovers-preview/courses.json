@@ -3,7 +3,7 @@
   "updated": "2026-12-01",
   "show_prices": false,
   "signup": {
-    "endpoint": "",
+    "endpoint": "/api/note",
     "email": "hello@cereallovers.lu",
     "to": "laura.lefevre@cereallovers.lu",
     "cc": "hello@cereallovers.lu",

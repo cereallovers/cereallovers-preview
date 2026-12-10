@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Static site + three small functions in api/ (course requests). No dependencies, no build."
+}

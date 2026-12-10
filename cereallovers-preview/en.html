@@ -203,6 +203,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
 .when:empty{display:none}
 .consent{position:relative;z-index:1;display:flex;gap:9px;align-items:flex-start;margin:16px 0 14px;font-size:12px;line-height:1.4}
 .consent input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--ink);flex:none}
+.privacy{position:relative;z-index:1;margin:-8px 0 14px 27px;font-size:11px;line-height:1.4;opacity:.7}
 .sendrow{position:relative;isolation:isolate;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .send{font:700 15px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;background:var(--ink);color:#fff;border:0;
   padding:17px 26px 16px;rotate:-2deg;cursor:pointer;min-height:50px}
@@ -1185,6 +1186,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
             <input class="hp" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
             <label class="consent"><input type="checkbox" id="f-ok" required>
               <span>OK to email me about courses. Nothing else. No newsletter unless I ask, and I can say stop any time.</span></label>
+            <p class="privacy">Your note goes to our course team and is kept for 12 months, only to answer you. Ask us any time and we delete it.</p>
             <div class="sendrow">
               <button class="send" type="submit">send it &#8594;</button>
               <p class="status" id="status" role="status"></p>

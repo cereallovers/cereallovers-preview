@@ -59,6 +59,8 @@ FR = [
   ('placeholder="optional"', 'placeholder="facultatif"'),
   ('OK to email me about courses. Nothing else. No newsletter unless I ask, and I can say stop any time.',
    'D’accord pour recevoir des e-mails sur les cours. Rien d’autre. Pas de newsletter sauf si je la demande, et je peux dire stop à tout moment.'),
+  ('<p class="privacy">Your note goes to our course team and is kept for 12 months, only to answer you. Ask us any time and we delete it.</p>',
+   '<p class="privacy">Votre message va à notre équipe des cours. Nous le gardons 12 mois, seulement pour vous répondre, et l’effaçons dès que vous le demandez.</p>'),
   ('>send it &#8594;</button>', '>envoyer &#8594;</button>'),
   ('<p class="dear">got it.</p>', '<p class="dear">bien reçu.</p>'),
   ('we answer properly. nobody has ever been talked into the wrong level.', 'on répond vraiment. personne n’a jamais été poussé vers le mauvais niveau.'),

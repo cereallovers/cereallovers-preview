@@ -81,5 +81,20 @@
       "destination": "/",
       "permanent": false
     }
+  ],
+  "regions": [
+    "fra1"
+  ],
+  "rewrites": [
+    {
+      "source": "/repondu",
+      "destination": "/api/repondu"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/remind",
+      "schedule": "*/15 * * * *"
+    }
   ]
 }
