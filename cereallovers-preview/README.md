@@ -39,7 +39,7 @@
 > only with their OK, otherwise blur them with `website-2026/video/blurfaces.swift`.
 
 Two versions of a new cereallovers.lu, for internal review only.
-Plain HTML, CSS, images and fonts. No build step, no dependencies, no database.
+Plain HTML, CSS, images and fonts, plus three small functions in `api/` for course requests. No build step, no dependencies.
 
 | file | what it is |
 |---|---|
@@ -87,13 +87,36 @@ publishes it within a minute.
 Keep the commas and quotes exactly as they are. If the page says "the course list did not load",
 a comma is missing. GitHub shows a red mark on the line.
 
-### The "send me more info" note
+### The "send me more info" note: course requests (since December 2026)
 
-It works now at no cost: "send it" opens the visitor's email app with the note written to
-hello@cereallovers.lu. To have notes arrive by themselves instead, make a free Formspree form,
-copy its link (it looks like `https://formspree.io/f/abcdwxyz`) and paste it between the quotes of
-`"endpoint"` in `courses.json`. The form asks for consent. Add a short privacy note before it goes
-on the real domain.
+Course requests are Laura's job, not hello@'s. The note posts to `/api/note` (`"endpoint"` in
+`courses.json`). It saves the request, then emails Laura in French. If the save fails, the page
+falls back to opening the visitor's own mail app, addressed to Laura (`signup.to`) with hello@ in
+copy (`signup.cc`).
+
+| step | who gets it | what |
+|---|---|---|
+| new request | Laura, hello@ in copy | who, which course, their message, and a **J'ai répondu** button. "Répondre" goes straight to the customer |
+| after 24 h, still open | Laura, hello@ in copy | a short reminder: "tu as répondu à … ?" |
+| after 72 h, still open | Laura, hello@ in copy | a second, last reminder |
+| Laura taps the button | hello@ | "Laura a répondu à …": her choice (répondu / rendez-vous fixé / pas de suite / un mot), her note, how long it took |
+
+- No reminders between 21:00 and 08:00 (Luxembourg time); they wait for the morning.
+- The button opens `/repondu`, a small French page. Opening it changes nothing (mail scanners open
+  links); only her choice on the page closes the request and stops the reminders.
+- Where things are: `api/note.js`, `api/remind.js` (Vercel Cron, every 15 minutes), `api/repondu.js`.
+  The wording of every email and of the page is in `api/_lib/templates.js`.
+- Storage: Upstash Redis (`cl-leads`, free plan, Frankfurt), from the Vercel Marketplace. Each
+  request is kept 12 months, as the privacy note under the form says.
+- Sending: Resend, from `demandes@cereallovers.lu` (`RESEND_API_KEY`). Without the key nothing is
+  sent; messages are kept in a test outbox instead.
+- Settings (Vercel → Settings → Environment Variables): `LEAD_TO`, `LEAD_CC`, `REPORT_TO`
+  (in production they default to Laura and hello@), `REMIND1_MIN` / `REMIND2_MIN` (default 1440 / 4320
+  minutes), `QUIET_HOURS` (`21-8`, or `off`). A preview sends nothing unless it has its own test addresses.
+- Test the engine on a Mac: `node tools/leads/test.mjs` (runs the whole chain with a fake clock).
+
+Gift-voucher orders still open the visitor's mail app: to Laura and Jordan, hello@ in copy
+(`signup.gift_to` / `gift_cc`).
 
 ### Where the files live on GitHub
 
