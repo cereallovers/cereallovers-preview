@@ -2036,13 +2036,15 @@ h2{font-size:clamp(44px,7.4vw,108px)}
     var payload = {name: $('#f-name').value.trim(), email: email.value.trim(), about: names.join(', ') || T.everything,
       session: chosenWhen, ps: $('#f-ps').value.trim(), page: 'website-'+LANG, lang: LANG};
     var endpoint = DATA && DATA.signup && DATA.signup.endpoint;
-    var to = (DATA && DATA.signup && DATA.signup.email) || 'hello@cereallovers.lu';
+    // the note goes to Laura (courses), with hello@ in copy; signup.email (hello@) still serves the gift-voucher links
+    var to = (DATA && DATA.signup && (DATA.signup.to || DATA.signup.email)) || 'hello@cereallovers.lu';
+    var cc = (DATA && DATA.signup && DATA.signup.cc) || '';
     function done(msg){ note.classList.add('sent'); if(msg) $('#thanksMsg').textContent = msg; $('#thanks').focus(); }
     function viaMail(){
       var body = T.mHello+'\n\n'+T.mAbout+payload.about+'\n'
         + (payload.session ? T.mSession+payload.session+'\n' : '') + (payload.ps ? 'P.S. '+payload.ps+'\n' : '')
         + '\n'+(payload.name||'')+'\n'+payload.email;
-      location.href = 'mailto:'+to+'?subject='+encodeURIComponent(T.mSubject+payload.about)+'&body='+encodeURIComponent(body);
+      location.href = 'mailto:'+to+'?'+(cc ? 'cc='+cc+'&' : '')+'subject='+encodeURIComponent(T.mSubject+payload.about)+'&body='+encodeURIComponent(body);
       done(T.opened);
     }
     if(!endpoint){ viaMail(); return; }

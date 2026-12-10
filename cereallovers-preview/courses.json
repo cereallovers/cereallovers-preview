@@ -4,7 +4,9 @@
   "show_prices": false,
   "signup": {
     "endpoint": "",
-    "email": "hello@cereallovers.lu"
+    "email": "hello@cereallovers.lu",
+    "to": "laura.lefevre@cereallovers.lu",
+    "cc": "hello@cereallovers.lu"
   },
   "ticker": [
     {
