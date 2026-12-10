@@ -381,7 +381,7 @@ FR = [
    '<b>par la poste</b><span class="a">on vous l’envoie, joliment</span><em>une vraie carte, dans une vraie enveloppe.</em>'),
   ('<b>by email</b><span class="a">digital, in your inbox</span><em>perfect for last-minute.</em>',
    '<b>par e-mail</b><span class="a">en numérique, dans votre boîte mail</span><em>parfait pour la dernière minute.</em>'),
-  ('href="mailto:hello@cereallovers.lu?subject=Gift%20voucher">order a voucher &#8594;</a>', 'href="mailto:hello@cereallovers.lu?subject=Bon%20cadeau">commander un bon &#8594;</a>'),
+  ('href="mailto:laura.lefevre@cereallovers.lu,jordan.pompey@cereallovers.lu?cc=hello@cereallovers.lu&amp;subject=Gift%20voucher">order a voucher &#8594;</a>', 'href="mailto:laura.lefevre@cereallovers.lu,jordan.pompey@cereallovers.lu?cc=hello@cereallovers.lu&amp;subject=Bon%20cadeau">commander un bon &#8594;</a>'),
   ('<p class="hand">or just ask our team. it&#8217;s their favourite bit.</p>', '<p class="hand">ou demandez simplement à l’équipe. c’est leur moment préféré.</p>'),
   ('LEARN SOMETHING NEW IN 2027 &#183; THE NEXT OPEN GROUPS', 'APPRENDRE QUELQUE CHOSE DE NOUVEAU EN 2027 &#183; LES PROCHAINS GROUPES OUVERTS'),
   ('<h3>2027: this year<br>I learn <span class="ring">something.<svg', '<h3>2027 : cette année,<br>j’apprends <span class="ring">quelque chose.<svg'),

@@ -6,7 +6,9 @@
     "endpoint": "",
     "email": "hello@cereallovers.lu",
     "to": "laura.lefevre@cereallovers.lu",
-    "cc": "hello@cereallovers.lu"
+    "cc": "hello@cereallovers.lu",
+    "gift_to": "laura.lefevre@cereallovers.lu,jordan.pompey@cereallovers.lu",
+    "gift_cc": "hello@cereallovers.lu"
   },
   "ticker": [
     {

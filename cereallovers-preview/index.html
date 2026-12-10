@@ -1099,7 +1099,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
           <b>by email</b><span class="a">digital, in your inbox</span><em>perfect for last-minute.</em></li>
       </ol>
       <div class="bc-ask">
-        <a class="bc-btn" href="mailto:hello@cereallovers.lu?subject=Gift%20voucher">order a voucher &#8594;</a>
+        <a class="bc-btn" href="mailto:laura.lefevre@cereallovers.lu,jordan.pompey@cereallovers.lu?cc=hello@cereallovers.lu&amp;subject=Gift%20voucher">order a voucher &#8594;</a>
         <p class="hand">or just ask our team. it&#8217;s their favourite bit.</p>
       </div>
     </div>
@@ -1984,7 +1984,8 @@ h2{font-size:clamp(44px,7.4vw,108px)}
   var GT = {en:{subj:'Gift voucher', give:'give this one \u2192'}, fr:{subj:'Bon cadeau', give:'\u00e0 offrir \u2192'}}[LANG];
   function renderGift(){
     var box = $('#bcTix'); if(!box || !DATA) return;
-    var from = day('2027-01-01'), to = (DATA.signup && DATA.signup.email) || 'hello@cereallovers.lu';
+    // voucher orders go to Laura and Jordan, hello@ in copy (signup.gift_to / gift_cc in courses.json)
+    var from = day('2027-01-01'), to = (DATA.signup && (DATA.signup.gift_to || DATA.signup.email)) || 'hello@cereallovers.lu', gcc = (DATA.signup && DATA.signup.gift_cc) || '';
     var list = upcoming().filter(function(s){ return day(s.start) >= from; }).slice(0, 3);
     box.innerHTML = list.map(function(s, i){
       var c = course(s.course), sp = span(s), a = sp.start, b = sp.end, same = +a === +b;
@@ -1993,7 +1994,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
         : a.getDate()+' '+MON[a.getMonth()]+' \u2013 '+b.getDate()+' '+MON[b.getMonth()];
       var small = (same ? T.WDF[a.getDay()] : WD[a.getDay()]+'\u2013'+WD[b.getDay()]) + ' \u00b7 ' + a.getFullYear();
       var subj = GT.subj+' \u00b7 '+L(c.name)+' \u00b7 '+sp.label+' '+a.getFullYear();
-      return '<li><a class="tk" href="mailto:'+esc(to)+'?subject='+esc(encodeURIComponent(subj))+'" style="--c:'+esc(c.colour||'#fff')+';--rot:'+['-1.5deg','1.2deg','-.8deg'][i%3]+'">'
+      return '<li><a class="tk" href="mailto:'+esc(to)+'?'+(gcc ? 'cc='+esc(gcc)+'&amp;' : '')+'subject='+esc(encodeURIComponent(subj))+'" style="--c:'+esc(c.colour||'#fff')+';--rot:'+['-1.5deg','1.2deg','-.8deg'][i%3]+'">'
         + '<p class="d">'+esc(big)+'<small>'+esc(small)+'</small></p>'
         + '<p class="n">'+esc(L(c.name))+'</p>'
         + (L(s.note) ? '<p class="h">'+esc(L(s.note))+'</p>' : '')
