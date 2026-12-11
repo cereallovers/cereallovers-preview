@@ -96,10 +96,12 @@ copy (`signup.cc`).
 
 | step | who gets it | what |
 |---|---|---|
-| new request | Laura, hello@ in copy | who, which course, their message, and a **J'ai répondu** button. "Répondre" goes straight to the customer |
-| after 24 h, still open | Laura, hello@ in copy | a short reminder: "tu as répondu à … ?" |
-| after 72 h, still open | Laura, hello@ in copy | a second, last reminder |
-| Laura taps the button | hello@ | "Laura a répondu à …": her choice (répondu / rendez-vous fixé / pas de suite / un mot), her note, how long it took |
+| new request | Laura | who, which course, their message, and a **J'ai répondu** button. "Répondre" goes straight to the customer |
+| new request | the customer | a thank-you in their language (EN/FR): "Laura from our course team will get back to you within 24 hours". Replies go to Laura. Only fixed words go in, never the text they typed |
+| after 24 h, still open | Laura | a short reminder: "tu as répondu à … ?" |
+| after 72 h, still open | Laura, **hello@ in copy** | a second, last reminder: the only time hello@ is alerted |
+| Laura taps the button | hello@, only if it was alerted at 72 h | "Laura a répondu à …": her choice, her note, how long it took |
+| every Monday from 08:00 | hello@ | one summary: requests received, answered (with Laura's choice and note), average time, still open |
 
 - No reminders between 21:00 and 08:00 (Luxembourg time); they wait for the morning.
 - The button opens `/repondu`, a small French page. Opening it changes nothing (mail scanners open
@@ -113,6 +115,9 @@ copy (`signup.cc`).
 - Settings (Vercel → Settings → Environment Variables): `LEAD_TO`, `LEAD_CC`, `REPORT_TO`
   (in production they default to Laura and hello@), `REMIND1_MIN` / `REMIND2_MIN` (default 1440 / 4320
   minutes), `QUIET_HOURS` (`21-8`, or `off`). A preview sends nothing unless it has its own test addresses.
+- `THANK_CUSTOMER` (`off` to stop the thank-you), `MAIL_FROM_CUSTOMER` (default `Cereal Lovers <demandes@cereallovers.lu>`).
+  On a preview the thank-you only goes to one of the test addresses.
+- `/api/remind?digest=1` (with the cron secret) sends the weekly summary at once, for testing.
 - Test the engine on a Mac: `node tools/leads/test.mjs` (runs the whole chain with a fake clock).
 
 Gift-voucher orders still open the visitor's mail app: to Laura and Jordan, hello@ in copy

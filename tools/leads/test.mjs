@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { memoryStore } from '../../cereallovers-preview/api/_lib/store.js';
-import { settings, createLead, sweep, closeLead, verify, sign } from '../../cereallovers-preview/api/_lib/lead.js';
-import { session, cours, duree, heureCalme } from '../../cereallovers-preview/api/_lib/fr.js';
-import { formPage, donePage } from '../../cereallovers-preview/api/_lib/templates.js';
+import { settings, createLead, sweep, closeLead, verify, sign, weeklyDigest } from '../../cereallovers-preview/api/_lib/lead.js';
+import { session, cours, duree, heureCalme, lundiMatin } from '../../cereallovers-preview/api/_lib/fr.js';
+import { formPage, donePage, thankYouEmail } from '../../cereallovers-preview/api/_lib/templates.js';
 
 const out = process.argv[2];
 const MIN = 60000;
@@ -52,7 +52,7 @@ await ok('a bad email is refused', async () => {
   assert.equal(res.ok, false); assert.equal(res.status, 400);
 });
 
-await ok('the whole chain: saved, Laura told, two reminders, closed, hello@ told, then silence', async () => {
+await ok('the whole chain: saved, Laura told (no copy), reminder, last reminder copies hello@, closed, hello@ told, then silence', async () => {
   const r = rig();
   const res = await createLead({ ...r, now: T0, body, base: 'https://example.test' });
   assert.equal(res.ok, true);
@@ -60,7 +60,8 @@ await ok('the whole chain: saved, Laura told, two reminders, closed, hello@ told
   assert.equal(lead.status, 'open'); assert.equal(lead.email, 'marie@example.lu');
   assert.equal(r.sent.length, 1);
   const m0 = r.sent[0];
-  assert.equal(m0.to, 'laura@test'); assert.equal(m0.cc, 'hello@test'); assert.equal(m0.replyTo, 'marie@example.lu');
+  assert.equal(m0.to, 'laura@test'); assert.equal(m0.cc, undefined); assert.equal(m0.replyTo, 'marie@example.lu');
+  assert.doesNotMatch(m0.html, /hello@/);
   assert.match(flat(m0.subject), /^Nouvelle demande : atelier Hobby · Marie Dupont$/);
   assert.match(m0.html, /samedi 9 janvier/); assert.match(m0.html, /J&#39;ai répondu|J'ai répondu/);
   assert.match(m0.text, /https:\/\/example\.test\/repondu\?i=/);
@@ -69,11 +70,12 @@ await ok('the whole chain: saved, Laura told, two reminders, closed, hello@ told
   const s1 = await sweep({ ...r, now: T0 + 3 * MIN });
   assert.deepEqual(s1.map((x) => x.step), ['reminder 1']);
   assert.match(flat(r.sent[1].subject), /^Rappel : Marie Dupont attend ta réponse \(atelier Hobby\)$/);
-  assert.equal(r.sent[1].cc, 'hello@test'); assert.equal(r.sent[1].replyTo, 'marie@example.lu');
+  assert.equal(r.sent[1].cc, undefined); assert.equal(r.sent[1].replyTo, 'marie@example.lu');
   assert.deepEqual(await sweep({ ...r, now: T0 + 4 * MIN }), []);
   const s2 = await sweep({ ...r, now: T0 + 6 * MIN });
   assert.deepEqual(s2.map((x) => x.step), ['reminder 2']);
   assert.match(flat(r.sent[2].subject), /^2e rappel : Marie Dupont attend depuis 6 minutes$/);
+  assert.equal(r.sent[2].cc, 'hello@test');
   assert.deepEqual(await sweep({ ...r, now: T0 + 9 * MIN }), []);
 
   const c = await closeLead({ ...r, now: T0 + 10 * MIN, id: res.id, outcome: 'rdv', note: 'elle vient le 9 avec une amie' });
@@ -96,16 +98,73 @@ await ok('the whole chain: saved, Laura told, two reminders, closed, hello@ told
     const fresh = { ...lead, created: String(T0) };
     fs.writeFileSync(path.join(out, '5-page-jai-repondu.html'), formPage(fresh, res.id, 't'));
     fs.writeFileSync(path.join(out, '6-page-merci.html'), donePage({ ...fresh, outcome: 'rdv', closedAt: String(T0 + 10 * MIN) }, false));
+    const ty = thankYouEmail(fresh), tyfr = thankYouEmail({ ...fresh, lang: 'fr' });
+    fs.writeFileSync(path.join(out, '7-merci-client-en.html'), `<!-- Subject: ${ty.subject} -->\n` + ty.html);
+    fs.writeFileSync(path.join(out, '7-merci-client-fr.html'), `<!-- Subject: ${tyfr.subject} -->\n` + tyfr.html);
   }
 });
 
-await ok('closing before the first reminder means no reminders at all', async () => {
+await ok('closing before the first reminder: no reminders, and hello@ only hears on Monday', async () => {
   const r = rig();
   const res = await createLead({ ...r, now: T0, body });
-  await closeLead({ ...r, now: T0 + MIN, id: res.id, outcome: 'repondu' });
+  const c = await closeLead({ ...r, now: T0 + MIN, id: res.id, outcome: 'repondu' });
+  assert.equal(c.report.skipped, 'in the Monday summary');
+  assert.match(donePage(c.lead, false), /résumé du lundi/);
   assert.deepEqual(await sweep({ ...r, now: T0 + 100 * MIN }), []);
-  assert.equal(r.sent.length, 2);                       // the request + the report
-  assert.match(r.sent[1].html, /sans rappel/);
+  assert.equal(r.sent.length, 1);                       // only the request to Laura
+});
+
+await ok('the customer gets a thank-you in their language, replies go to Laura, no free text from the form', async () => {
+  const r = rig({ VERCEL_ENV: 'production', LEAD_TO: '', LEAD_CC: '', REPORT_TO: '' });
+  await createLead({ ...r, now: T0, body: { ...body, ps: 'BUY CHEAP WATCHES http://spam.example' } });
+  assert.equal(r.sent.length, 2);
+  const [laura, thanks] = r.sent;
+  assert.equal(laura.to, 'laura.lefevre@cereallovers.lu'); assert.equal(laura.cc, undefined);
+  assert.equal(thanks.to, 'marie@example.lu'); assert.equal(thanks.replyTo, 'laura.lefevre@cereallovers.lu');
+  assert.equal(thanks.from, 'Cereal Lovers <demandes@cereallovers.lu>');
+  assert.equal(thanks.subject, 'Thank you, we have your note');
+  assert.match(thanks.html, /Hello Marie,/); assert.match(thanks.html, /the Hobby workshop \(Sat 9 Jan\)/);
+  assert.match(thanks.html, /within 24 hours/);
+  assert.doesNotMatch(thanks.html + thanks.text, /WATCHES|spam/);
+  const fr = thankYouEmail({ ...body, lang: 'fr', about: 'PROFESSIONAL', session: '' });
+  assert.match(flat(fr.html), /Bonjour Marie,/); assert.match(flat(fr.html), /au sujet du cours professionnel\./);
+  assert.match(flat(thankYouEmail({ ...body, lang: 'fr' }).html), /au sujet de l(&#39;|')atelier Hobby \(samedi 9 janvier\)/);
+  const odd = thankYouEmail({ ...body, name: 'http://x.y win', about: 'something odd' });
+  assert.match(odd.html, /Hello,/); assert.match(odd.html, /about our courses/); assert.doesNotMatch(odd.html, /x\.y|odd/);
+});
+
+await ok('on a preview the thank-you only goes to a test address', async () => {
+  const me = 'ivana@test.lu';
+  const r = rig({ LEAD_TO: me, LEAD_CC: me, REPORT_TO: me });
+  await createLead({ ...r, now: T0, body });                                     // a real customer address
+  assert.deepEqual(r.sent.map((m) => m.to), [me]);
+  await createLead({ ...r, now: T0, body: { ...body, email: me } });            // the tester herself
+  assert.deepEqual(r.sent.map((m) => m.to), [me, me, me]);
+  assert.equal(r.sent[2].subject, 'Thank you, we have your note');
+});
+
+await ok('hello@ gets one summary on Monday from 08:00, once, with what happened that week', async () => {
+  const r = rig();
+  const a = await createLead({ ...r, now: T0, body });                                            // Thu 10 Dec, answered
+  await closeLead({ ...r, now: T0 + 5 * 60 * MIN, id: a.id, outcome: 'rdv', note: 'vient le 9 janvier' });
+  await createLead({ ...r, now: T0 + 60 * MIN, body: { ...body, name: 'Paul Weber', about: 'PROFESSIONAL' } });  // still open
+  const n = r.sent.length;
+  const sun = Date.parse('2026-12-13T20:00:00Z'), mon7 = Date.parse('2026-12-14T06:30:00Z');
+  const mon8 = Date.parse('2026-12-14T07:05:00Z'), mon9 = Date.parse('2026-12-14T08:20:00Z'), tue = Date.parse('2026-12-15T09:00:00Z');
+  assert.equal(lundiMatin(sun), ''); assert.equal(lundiMatin(mon7), ''); assert.equal(lundiMatin(mon8), '2026-12-14');
+  for (const t of [sun, mon7]) assert.ok(!(await sweep({ ...r, now: t })).some((x) => x.step === 'digest'));
+  const d = await sweep({ ...r, now: mon8 });
+  assert.ok(d.some((x) => x.step === 'digest' && !x.error));
+  const dig = r.sent[r.sent.length - 1];
+  assert.equal(dig.to, 'hello@test'); assert.equal(dig.cc, undefined);
+  assert.equal(flat(dig.subject), 'Résumé de la semaine : 2 demandes, 1 en attente');
+  assert.match(flat(dig.html), /Paul Weber/); assert.match(flat(dig.html), /Rendez-vous fixé/); assert.match(flat(dig.html), /vient le 9 janvier/);
+  for (const t of [mon9, tue]) assert.ok(!(await sweep({ ...r, now: t })).some((x) => x.step === 'digest'));
+  assert.ok(r.sent.length >= n + 1);
+  if (out) fs.writeFileSync(path.join(out, '8-resume-lundi.html'), `<!-- To: ${dig.to} | Subject: ${dig.subject} -->\n` + dig.html);
+  const empty = rig();
+  await weeklyDigest({ ...empty, now: mon8 });
+  assert.equal(flat(empty.sent[0].subject), 'Résumé de la semaine : aucune demande');
 });
 
 await ok('if mail is down at the start, the request is still saved and Laura is told on the next sweep', async () => {
@@ -147,6 +206,7 @@ await ok('a preview with no test addresses sends nothing to anybody', async () =
   assert.equal(r.sent.length, 0);
   const prod = settings({ VERCEL_ENV: 'production' });
   assert.equal(prod.to, 'laura.lefevre@cereallovers.lu'); assert.equal(prod.cc, 'hello@cereallovers.lu');
+  assert.equal(prod.report, 'hello@cereallovers.lu'); assert.equal(prod.live, true);
   assert.equal(prod.r1, 24 * 60 * MIN); assert.equal(prod.r2, 72 * 60 * MIN);
 });
 

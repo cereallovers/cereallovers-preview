@@ -91,3 +91,17 @@ export function heureCalme(now, spec) {
 export function nb(s) {
   return String(s).replace(/ ([?:!;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 }
+
+// Monday 08:00 in Luxembourg and later that day: time for the weekly summary. Returns that Monday's date, or ''.
+export function lundiMatin(now, fromHour = 8) {
+  const d = new Date(Number(now));
+  const wd = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short' }).format(d);
+  const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).format(d));
+  if (wd !== 'Mon' || h < fromHour) return '';
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+
+// "lundi 7 décembre"
+export function jour(ms) {
+  return new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(Number(ms)));
+}

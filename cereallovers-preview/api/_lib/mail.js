@@ -7,7 +7,7 @@ export function resendMailer(env = process.env, store) {
   const from = env.MAIL_FROM || 'Demandes Cereal Lovers <demandes@cereallovers.lu>';
   return async function send(msg) {
     const out = {
-      from,
+      from: msg.from || from,
       to: list(msg.to),
       cc: list(msg.cc),
       reply_to: list(msg.replyTo),

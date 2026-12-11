@@ -1,5 +1,6 @@
-// The French emails and the "J'ai répondu" page. Short, warm, plain. Laura is "tu".
-import { quand, quandCourt, duree, cours, session, esc, qui, nb } from './fr.js';
+// The emails and the "J'ai répondu" page. Short, warm, plain. Laura is "tu"; the team mails are French,
+// the customer's thank-you is in the customer's language.
+import { quand, quandCourt, duree, cours, session, esc, qui, nb, jour } from './fr.js';
 
 const RED = '#F05158', INK = '#000', PINK = '#F8ABA3';
 
@@ -30,16 +31,16 @@ function button(href, label) {
 </td></tr></table>`;
 }
 
-function wrap(inner, foot) {
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+function wrap(inner, foot, lang = 'fr') {
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#fff">
 <div style="max-width:520px;margin:0 auto;padding:22px 18px;font:16px/1.5 Helvetica,Arial,sans-serif;color:${INK}">
-${nb(inner)}
-<p style="margin:26px 0 0;padding-top:12px;border-top:1px solid #eee;font-size:13px;color:#888">${nb(foot)}</p>
+${lang === 'fr' ? nb(inner) : inner}
+${foot ? `<p style="margin:26px 0 0;padding-top:12px;border-top:1px solid #eee;font-size:13px;color:#888">${lang === 'fr' ? nb(foot) : foot}</p>` : ''}
 </div></body></html>`;
 }
 
-// ---------- 1. new request, to Laura (cc hello@), reply goes to the customer ----------
+// ---------- 1. new request, to Laura only, reply goes to the customer ----------
 export function newLeadEmail(lead, link) {
   const d = details(lead), who = qui(lead);
   const subject = `Nouvelle demande : ${cours(lead.about)} · ${who}`;
@@ -50,7 +51,7 @@ ${d.html}
 <p style="margin:0">Pour lui répondre, appuie simplement sur <b>« Répondre »</b> : ta réponse part directement chez ${esc(who)}.</p>
 <p style="margin:12px 0 0">Quand c'est fait :</p>
 ${button(link, "J'ai répondu")}`,
-  `Demande reçue ${esc(quand(lead.created))} par le site. hello@ est en copie.`);
+  `Demande reçue ${esc(quand(lead.created))} par le site.`);
   const text = `Salut Laura,
 
 ${who} aimerait des infos.
@@ -61,11 +62,11 @@ Pour lui répondre, appuie sur « Répondre » : ta réponse part directement ch
 
 Quand c'est fait, appuie ici : ${link}
 
-Demande reçue ${quand(lead.created)} par le site. hello@ est en copie.`;
+Demande reçue ${quand(lead.created)} par le site.`;
   return { subject: nb(subject), html, text: nb(text) };
 }
 
-// ---------- 2. reminder, to Laura (cc hello@), still replies to the customer ----------
+// ---------- 2. reminder, to Laura; the last one (72 h) copies hello@. Still replies to the customer ----------
 export function reminderEmail(lead, link, n, now) {
   const d = details(lead), who = qui(lead), c = cours(lead.about);
   const second = n === 2;
@@ -81,7 +82,7 @@ ${intro}
 ${d.html}
 <p style="margin:0">Si c'est fait, appuie juste sur le bouton. Sinon, <b>« Répondre »</b> part directement chez ${esc(who)}.</p>
 ${button(link, "J'ai répondu")}`,
-  second ? 'Dernier rappel pour cette demande. hello@ est en copie.' : 'hello@ est en copie.');
+  second ? 'Dernier rappel pour cette demande. hello@ est en copie.' : '');
   const text = `Salut Laura,
 
 ${second ? `${who} attend une réponse depuis ${duree(now - lead.created)} (${c}). Tu peux lui écrire aujourd'hui ?`
@@ -94,7 +95,7 @@ Sinon, « Répondre » part directement chez ${who}.`;
   return { subject: nb(subject), html, text: nb(text) };
 }
 
-// ---------- 3. report to hello@, once Laura has answered ----------
+// ---------- 3. report to hello@ when Laura answers a request hello@ was alerted about (72 h) ----------
 export function reportEmail(lead, now) {
   const who = qui(lead), c = cours(lead.about);
   const outcome = OUTCOMES[lead.outcome] || lead.outcome;
@@ -119,6 +120,108 @@ export function reportEmail(lead, now) {
 ${rows.map(([k, v]) => k + ' : ' + v).join('\n')}
 
 Rien d'autre à faire.`;
+  return { subject: nb(subject), html, text: nb(text) };
+}
+
+// ---------- 4. thank-you to the customer, in their language; replies go to Laura ----------
+// Only fixed words from our own lists go in: no free text from the form, so nobody can use it to mail others.
+const COURSE_EN = { 'HOBBY': 'Hobby workshop', 'PROFESSIONAL': 'Professional course', 'PROFESSIONNEL': 'Professional course',
+  'PRIVATE & MASTER': 'Private & Master course', 'PRIVÉ & MASTER': 'Private & Master course', 'TEAM BUILDING': 'team building' };
+const COURSE_FR = { 'HOBBY': "de l'atelier Hobby", 'PROFESSIONAL': 'du cours professionnel', 'PROFESSIONNEL': 'du cours professionnel',
+  'PRIVATE & MASTER': 'du cours Privé & Master', 'PRIVÉ & MASTER': 'du cours Privé & Master', 'TEAM BUILDING': 'du team building' };
+function knownCourses(about, map) {
+  const parts = String(about || '').split(',').map((x) => map[x.trim().toUpperCase()]).filter(Boolean);
+  return parts.length ? parts.join(', ') : '';
+}
+function firstName(name) {
+  const w = String(name || '').trim().split(/\s+/)[0] || '';
+  return /^\p{L}[\p{L}'’-]{0,24}$/u.test(w) ? w : '';
+}
+function safeSession(s) {
+  return /^[\p{L}\d\s–-]{3,30}$/u.test(String(s || '')) ? String(s) : '';
+}
+
+export function thankYouEmail(lead) {
+  const fr = String(lead.lang || '').toLowerCase().startsWith('fr');
+  const name = firstName(lead.name);
+  const ses = safeSession(lead.session);
+  if (fr) {
+    const c = knownCourses(lead.about, COURSE_FR);
+    const sujet = c ? `${c}${ses ? ' (' + session(ses) + ')' : ''}` : 'de nos cours';
+    const subject = 'Merci, nous avons bien reçu votre message';
+    const html = wrap(`
+<p style="margin:0 0 12px;font-size:18px">Bonjour${name ? ' ' + esc(name) : ''},</p>
+<p style="margin:0 0 12px">Merci pour votre message au sujet ${esc(sujet)}.</p>
+<p style="margin:0 0 12px"><b>Laura, de notre équipe des cours, vous répond dans les 24 heures.</b></p>
+<p style="margin:0 0 12px">Si quelque chose change entre-temps, répondez simplement à cet e-mail.</p>
+<p style="margin:18px 0 0">À très vite,<br>Cereal Lovers</p>`,
+    'Vous recevez cet e-mail parce que vous nous avez écrit sur cereallovers.lu.', 'fr');
+    const text = `Bonjour${name ? ' ' + name : ''},
+
+Merci pour votre message au sujet ${sujet}.
+Laura, de notre équipe des cours, vous répond dans les 24 heures.
+Si quelque chose change entre-temps, répondez simplement à cet e-mail.
+
+À très vite,
+Cereal Lovers`;
+    return { subject: nb(subject), html, text: nb(text) };
+  }
+  const c = knownCourses(lead.about, COURSE_EN);
+  const en = (x) => x.toLowerCase().replace(/(^|\s|–|-)(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+  const about = c ? `the ${c}${ses ? ' (' + en(ses) + ')' : ''}` : 'our courses';
+  const subject = 'Thank you, we have your note';
+  const html = wrap(`
+<p style="margin:0 0 12px;font-size:18px">Hello${name ? ' ' + esc(name) : ''},</p>
+<p style="margin:0 0 12px">Thank you for your note about ${esc(about)}.</p>
+<p style="margin:0 0 12px"><b>Laura from our course team will get back to you within 24 hours.</b></p>
+<p style="margin:0 0 12px">If anything changes in the meantime, simply reply to this email.</p>
+<p style="margin:18px 0 0">See you soon,<br>Cereal Lovers</p>`,
+  'You are getting this email because you sent us a note on cereallovers.lu.', 'en');
+  const text = `Hello${name ? ' ' + name : ''},
+
+Thank you for your note about ${about}.
+Laura from our course team will get back to you within 24 hours.
+If anything changes in the meantime, simply reply to this email.
+
+See you soon,
+Cereal Lovers`;
+  return { subject, html, text };
+}
+
+// ---------- 5. the Monday summary for hello@: one email a week instead of copies ----------
+export function digestEmail({ now, since, fresh, closed, open }) {
+  const avg = closed.length ? closed.reduce((s, l) => s + (Number(l.closedAt) - Number(l.created)), 0) / closed.length : 0;
+  const plural = (n, one, many) => n + ' ' + (n > 1 ? many : one);
+  const subject = fresh.length || open.length
+    ? `Résumé de la semaine : ${plural(fresh.length, 'demande', 'demandes')}, ${open.length} en attente`
+    : 'Résumé de la semaine : aucune demande';
+  const stat = (n, label) => `<td style="padding:10px 14px 10px 0;vertical-align:top"><div style="font-size:30px;line-height:1;font-weight:600">${esc(n)}</div><div style="font-size:13px;color:#666;margin-top:4px">${esc(label)}</div></td>`;
+  const reminders = (l) => [l.r1, l.r2].filter((x) => x && x !== 'skipped').length;
+  const line = (l, extra) => `<tr><td style="padding:8px 0;border-top:1px solid #eee;vertical-align:top"><b>${esc(qui(l))}</b> · ${esc(cours(l.about))}<br><span style="color:#555">${extra}</span></td></tr>`;
+  const waiting = open.map((l) => line(l, esc(`attend depuis ${duree(now - Number(l.created))}`) +
+    (reminders(l) ? esc(` · ${plural(reminders(l), 'rappel envoyé', 'rappels envoyés')}`) : ''))).join('');
+  const done = closed.map((l) => line(l, `<b>${esc(OUTCOMES[l.outcome] || l.outcome)}</b>` + esc(` en ${duree(Number(l.closedAt) - Number(l.created))}`) +
+    (l.note ? '<br>« ' + esc(l.note) + ' »' : ''))).join('');
+  const table = (rows) => `<table role="presentation" style="border-collapse:collapse;width:100%;font-size:15px;line-height:1.45;margin:6px 0 18px">${rows}</table>`;
+  const html = wrap(`
+<p style="margin:0 0 10px;font-size:18px">Bonjour,</p>
+<p style="margin:0">Les demandes de cours du site, du ${esc(jour(since))} au ${esc(jour(now))}.</p>
+<table role="presentation" style="border-collapse:collapse;margin:14px 0 18px"><tr>
+${stat(fresh.length, fresh.length > 1 ? 'reçues' : 'reçue')}${stat(closed.length, closed.length > 1 ? 'réglées par Laura' : 'réglée par Laura')}${closed.length ? stat(duree(avg), 'de délai moyen') : ''}${stat(open.length, 'en attente')}
+</tr></table>
+${open.length ? `<p style="margin:0;font-weight:600;color:${RED}">En attente</p>${table(waiting)}` : '<p style="margin:0 0 18px">Aucune demande en attente.</p>'}
+${closed.length ? `<p style="margin:0;font-weight:600">Réglées cette semaine</p>${table(done)}` : ''}
+<p style="margin:0;color:#444">Rien à faire. Si une demande attend plus de 3 jours, hello@ est mis en copie du dernier rappel à Laura.</p>`,
+  'Résumé envoyé chaque lundi matin par le site.');
+  const text = `Bonjour,
+
+Les demandes de cours du site, du ${jour(since)} au ${jour(now)}.
+${fresh.length} reçue(s) · ${closed.length} réglée(s) par Laura${closed.length ? ' · ' + duree(avg) + ' de délai moyen' : ''} · ${open.length} en attente
+
+${open.length ? 'En attente :\n' + open.map((l) => `- ${qui(l)} · ${cours(l.about)} · attend depuis ${duree(now - Number(l.created))}`).join('\n') : 'Aucune demande en attente.'}
+${closed.length ? '\nRéglées cette semaine :\n' + closed.map((l) => `- ${qui(l)} · ${cours(l.about)} · ${OUTCOMES[l.outcome] || l.outcome} en ${duree(Number(l.closedAt) - Number(l.created))}${l.note ? ' · « ' + l.note + ' »' : ''}`).join('\n') : ''}
+
+Rien à faire. Si une demande attend plus de 3 jours, hello@ est mis en copie du dernier rappel à Laura.`;
   return { subject: nb(subject), html, text: nb(text) };
 }
 
@@ -160,7 +263,7 @@ export function donePage(lead, already) {
   const who = qui(lead);
   return page('Merci', already
     ? `<h1>Déjà noté.</h1><div class="box">${esc(who)} · ${esc(OUTCOMES[lead.outcome] || lead.outcome)}${lead.note ? '<br>« ' + esc(lead.note) + ' »' : ''}<br><span style="color:#777">noté ${esc(quand(lead.closedAt))}</span></div><p>Il n'y aura plus de rappel pour cette demande.</p>`
-    : `<h1>Merci Laura !</h1><p class="sub">C'est noté pour ${esc(who)} : <b>${esc(OUTCOMES[lead.outcome] || lead.outcome)}</b>.</p><p>Plus de rappel pour cette demande. hello@ est prévenu.</p>`);
+    : `<h1>Merci Laura !</h1><p class="sub">C'est noté pour ${esc(who)} : <b>${esc(OUTCOMES[lead.outcome] || lead.outcome)}</b>.</p><p>Plus de rappel pour cette demande. ${lead.r2 && lead.r2 !== 'skipped' ? 'hello@ est prévenu.' : 'hello@ le verra dans le résumé du lundi.'}</p>`);
 }
 
 export function errorPage(msg) {

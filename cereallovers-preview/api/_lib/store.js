@@ -30,6 +30,7 @@ export function redisStore(env = process.env) {
     async zadd(key, score, member) { return cmd('ZADD', k(key), score, member); },
     async zrem(key, member) { return cmd('ZREM', k(key), member); },
     async zrange(key) { return (await cmd('ZRANGE', k(key), 0, -1)) || []; },
+    async zrangebyscore(key, min, max) { return (await cmd('ZRANGEBYSCORE', k(key), min, max)) || []; },
     async incrWindow(key, seconds) {           // a counter that starts its own clock on first use
       const n = await cmd('INCR', k(key));
       if (n === 1) await cmd('EXPIRE', k(key), seconds);
@@ -53,6 +54,7 @@ export function memoryStore() {
     async zadd(key, s, m) { const o = z.get(key) || new Map(); o.set(m, Number(s)); z.set(key, o); },
     async zrem(key, m) { z.get(key)?.delete(m); },
     async zrange(key) { return [...(z.get(key) || new Map()).entries()].sort((a, b) => a[1] - b[1]).map((e) => e[0]); },
+    async zrangebyscore(key, min, max) { return [...(z.get(key) || new Map()).entries()].filter((e) => e[1] >= min && e[1] <= max).sort((a, b) => a[1] - b[1]).map((e) => e[0]); },
     async incrWindow(key) { const n = (c.get(key) || 0) + 1; c.set(key, n); return n; },
     async lpush(key, v) { const a = l.get(key) || []; a.unshift(v); l.set(key, a.slice(0, 200)); },
     async lrange(key, n = 50) { return (l.get(key) || []).slice(0, n); },
