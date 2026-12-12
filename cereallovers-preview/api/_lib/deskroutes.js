@@ -22,7 +22,7 @@ const enDate = (ms) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Luxe
 const cap1 = (s) => { const w = String(s || '').trim().split(/\s+/)[0].slice(0, 30); return w ? w[0].toUpperCase() + w.slice(1) : ''; };
 const safeNext = (s) => (/^\/(equipe|bon\/CL-)[\w/?=&.-]*$/.test(String(s || '')) ? String(s) : '');
 
-const html = (body, status = 200, extra = {}) => new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer', ...extra } });
+const html = (body, status = 200, extra = {}) => new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'same-origin', ...extra } });
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 function redirect(to, setCookie) {
   const h = { Location: to, 'Cache-Control': 'no-store' };
@@ -32,6 +32,8 @@ function redirect(to, setCookie) {
 function sameOrigin(request, url) {
   const o = request.headers.get('origin');
   if (!o) return true;
+  // some browsers send "null" from our own pages; their Sec-Fetch-Site says where the click came from
+  if (o === 'null') return request.headers.get('sec-fetch-site') === 'same-origin';
   let h; try { h = new URL(o).host; } catch { return false; }
   return [request.headers.get('x-forwarded-host'), request.headers.get('host'), url.host].filter(Boolean).includes(h);
 }

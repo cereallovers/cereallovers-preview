@@ -308,12 +308,14 @@ const valueLabel = (s) => String(s || '').trim().slice(0, 80) || '1 cours barist
 
 function sameOrigin(request, url) {
   const o = request.headers.get('origin');
-  if (!o) return true;                              // old browsers; the cookie is SameSite=Lax anyway
+  if (!o) return true;
+  // some browsers send "null" from our own pages; their Sec-Fetch-Site says where the click came from
+  if (o === 'null') return request.headers.get('sec-fetch-site') === 'same-origin';                              // old browsers; the cookie is SameSite=Lax anyway
   let h; try { h = new URL(o).host; } catch { return false; }
   return [request.headers.get('x-forwarded-host'), request.headers.get('host'), url.host].filter(Boolean).includes(h);
 }
 const htmlRes = (body, status = 200, extra = {}) =>
-  new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer', ...extra } });
+  new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'same-origin', ...extra } });
 const jsonRes = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 function redirect(to, setCookie) {

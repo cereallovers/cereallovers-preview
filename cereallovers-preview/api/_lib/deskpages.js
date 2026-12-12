@@ -6,7 +6,7 @@ import { OFFERS, THEMES, PAYS, DEFAULT_PLACES } from './desk.js';
 const TZ = 'Europe/Luxembourg';
 const nb = (s) => String(s).replace(/ ([?:!;»])/g, ' $1');
 const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
-const STATE = { valid: 'valable', used: 'utilisé', waiting: 'attend le paiement', expired: 'expiré', blocked: 'bloqué', unsold: 'en stock', unknown: 'inconnu' };
+const STATE = { valid: 'valable', used: 'utilisé', waiting: 'en attente', expired: 'expiré', blocked: 'bloqué', unsold: 'en stock', unknown: 'inconnu' };
 const COURSE = { hobby: 'Hobby', pro: 'Pro', master: 'Master', team: 'Team building' };
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
@@ -15,7 +15,8 @@ export function dayName(date) {               // '2027-01-09' -> 'samedi 9 janvi
   const [y, m, d] = date.split('-').map(Number);
   return `${DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} ${MONTHS[m - 1]} ${y}`;
 }
-const shortDay = (date) => { const [, m, d] = date.split('-').map(Number); return `${d} ${MONTHS[m - 1].slice(0, 4).replace(/\.$/, '')}${MONTHS[m - 1].length > 4 ? '.' : ''}`; };
+const MON = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const shortDay = (date) => { const [, m, d] = date.split('-').map(Number); return `${d} ${MON[m - 1]}`; };
 function ago(ms, now) {
   const s = (now - ms) / 1000;
   if (s < 90) return 'à l’instant';
@@ -83,18 +84,20 @@ ${msg ? `<p class="flash no">${msg}</p>` : ''}
 export function homePage(me, { s, next, log, now, demo }) {
   const h = hourLux(now);
   const hi = h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
+  const icon = h < 12 ? '☀️' : h < 18 ? '☕' : '🌙';
+  const pl = (n, one, many) => (n === 1 ? one : many);
   const line = LINES[Math.floor(now / 864e5) % LINES.length];
   const nx = next.find((x) => x.course === 'hobby');
   const what = { sell: 'a créé le bon', order: 'a noté une commande en attente', use: 'a utilisé le bon', block: 'a bloqué le bon', activate: 'a activé le bon',
     book: 'a réservé', unbook: 'a annulé une réservation', import: 'a importé', send: 'a envoyé le bon', cancel: 'a annulé la commande' };
   const items = log.slice(0, 8).map((e) => `<li><b>${esc(e.who)}</b> ${what[e.op] || esc(e.op)} ${e.code ? `<a href="/bon/${esc(e.code)}">${esc(e.code)}</a>` : ''} ${e.extra && !e.code ? esc(e.extra) : e.op === 'book' ? esc(e.extra) : ''}<em>${ago(e.at, now)}</em></li>`).join('');
-  return layout(me, 'home', 'Accueil', `<h1 class="hello">${hi} ${esc(me.name)} ☀️<small>${nb(line)}</small></h1>
+  return layout(me, 'home', 'Accueil', `<h1 class="hello">${hi} ${esc(me.name)} ${icon}<small>${nb(line)}</small></h1>
 <div class="tiles">
-<a class="tile y" href="/equipe/bons?f=waiting"><b>${s.waiting}</b><span>attendent le paiement</span><em>pas encore de code</em></a>
-<a class="tile g" href="/equipe/bons?f=valid"><b>${s.valid}</b><span>bons valables</span><em>${s.booked} déjà réservés${s.soon ? ` · ${s.soon} expirent bientôt` : ''}</em></a>
-<a class="tile" href="/equipe/bons?f=used"><b>${s.used}</b><span>bons utilisés</span><em>scannés, terminés</em></a>
-${nx ? `<a class="tile r" href="/equipe/jour/${nx.date}"><b>${nx.taken}/${nx.places}</b><span>prochain Hobby</span><em>${esc(dayName(nx.date))}</em></a>` : ''}
-<a class="tile t" href="/equipe/bons?f=stock"><b>${s.stock}</b><span>codes en stock</span><em>préparés à l’avance</em></a>
+<a class="tile y" href="/equipe/bons?f=waiting"><b>${s.waiting}</b><span>${pl(s.waiting, 'attend le paiement', 'attendent le paiement')}</span><em>pas encore de code</em></a>
+<a class="tile g" href="/equipe/bons?f=valid"><b>${s.valid}</b><span>${pl(s.valid, 'bon valable', 'bons valables')}</span><em>${s.booked} déjà ${pl(s.booked, 'réservé', 'réservés')}${s.soon ? ` · ${s.soon} expirent bientôt` : ''}</em></a>
+<a class="tile" href="/equipe/bons?f=used"><b>${s.used}</b><span>${pl(s.used, 'bon utilisé', 'bons utilisés')}</span><em>scannés, terminés</em></a>
+${nx ? `<a class="tile rs" href="/equipe/jour/${nx.date}"><b>${nx.taken}/${nx.places}</b><span>prochain Hobby</span><em>${esc(dayName(nx.date))}</em></a>` : ''}
+<a class="tile t" href="/equipe/bons?f=stock"><b>${s.stock}</b><span>${pl(s.stock, 'code en stock', 'codes en stock')}</span><em>préparés à l’avance</em></a>
 </div>
 <div class="big-actions"><a class="btn acid" href="/equipe/bons#nouveau">+ Nouveau bon cadeau</a><a class="btn light" href="/bon">Vérifier un code</a><a class="btn light" href="/equipe/calendrier">Calendrier 2027</a></div>
 <h2 class="h2">Ce qui s’est passé</h2>${items ? `<ul class="log">${items}</ul>` : '<p class="empty">Rien encore. Le premier bon, c’est pour quand ?</p>'}`, { demo });
@@ -180,7 +183,7 @@ ${v.bookedFor && v.bookingId ? `<form method="post" action="/equipe" data-sure="
 <p class="soft small">Il part de bons@cereallovers.lu avec l’image et le PDF ; si le client répond, ça arrive chez toi.${demo ? ' <b>Copie de test : il arrive chez Ivana.</b>' : ''}</p></form>
 <details><summary>Ou l’envoyer depuis ta boîte : le texte à copier</summary><textarea class="mail" id="mailtext" readonly>${esc(mail)}</textarea><button type="button" class="btn light small" data-copy="mailtext">Copier le texte</button></details></div>` : '';
   return layout(me, 'bons', v.code, `${flash ? `<p class="flash">${flash}</p>` : ''}${bad ? `<p class="flash no">${esc(bad)}</p>` : ''}
-<div class="vtop"><div><div class="cardwrap"><canvas id="card" width="1200" height="1220"></canvas></div>
+<div class="vtop vcard"><div><div class="cardwrap"><canvas id="card" width="1200" height="1220"></canvas></div>
 <script type="application/json" id="card-data">${json(card)}</script>
 <p class="soft small no-print" style="margin-top:10px"><a href="/equipe/bons">← la liste</a></p></div>
 <div><div class="state ${st}"><i>${head[0]}</i><b>${head[1]}</b>${st === 'used' && party ? '<span class="stamp-used">UTILISÉ</span>' : ''}</div>
@@ -228,7 +231,7 @@ export function calendarPage(me, { cal, now, demo }) {
     m++; if (m > 12) { m = 1; y++; }
   }
   const hob = cal.filter((x) => x.course === 'hobby').slice(0, 4);
-  const next = hob.map((x) => `<a class="tile r" href="/equipe/jour/${x.date}"><b>${x.taken}/${x.places}</b><span>${esc(dayName(x.date))}</span><em>${esc(x.time)} · ${x.names.slice(0, 3).map(esc).join(', ') || 'personne encore'}${x.names.length > 3 ? '…' : ''}</em><div class="bar"><i style="width:${Math.min(100, Math.round(x.taken / x.places * 100))}%"></i></div></a>`).join('');
+  const next = hob.map((x) => `<a class="tile rs" href="/equipe/jour/${x.date}"><b>${x.taken}/${x.places}</b><span>${esc(dayName(x.date))}</span><em>${esc(x.time)} · ${x.names.slice(0, 3).map(esc).join(', ') || 'personne encore'}${x.names.length > 3 ? '…' : ''}</em><div class="bar"><i style="width:${Math.min(100, Math.round(x.taken / x.places * 100))}%"></i></div></a>`).join('');
   return layout(me, 'cal', 'Calendrier', `<h1 class="hello">Le calendrier<small>Les dates viennent du site. Touche un samedi Hobby pour voir qui vient et ajouter quelqu’un.</small></h1>
 <div class="legend"><span><i style="background:#ffd9db"></i>Hobby (places prises / places)</span><span><i style="background:var(--red)"></i>Hobby complet</span><span><i style="background:#d9ecc8;border-style:dashed"></i>Pro (réservé chez House of Training)</span></div>
 <h2 class="h2">Les prochains samedis</h2><div class="next">${next || '<p class="empty">Pas de date à venir.</p>'}</div>
@@ -242,7 +245,7 @@ export function dayPage(me, { s, day, full = null, bad = '', flash = '', demo })
 <form method="post" action="/equipe" data-sure="Retirer ${esc(b.name)} de ce samedi ?"><input type="hidden" name="op" value="unbook"><input type="hidden" name="id" value="${esc(b.id)}"><input type="hidden" name="date" value="${esc(s.date)}"><button class="btn light small">Retirer</button></form></div>`).join('');
   return layout(me, 'cal', dayName(s.date), `${flash ? `<p class="flash">${flash}</p>` : ''}${bad ? `<p class="flash no">${esc(bad)}</p>` : ''}
 <h1 class="hello">Hobby · ${esc(dayName(s.date))}<small>${esc(s.time)} · atelier de Beggen</small></h1>
-<div class="vtop"><div><div class="tiles" style="margin-top:6px"><div class="tile ${day.taken >= s.places ? 'r' : 'g'}"><b>${day.taken}/${s.places}</b><span>${day.taken >= s.places ? 'complet' : `${s.places - day.taken} place${s.places - day.taken > 1 ? 's' : ''} libre${s.places - day.taken > 1 ? 's' : ''}`}</span></div></div>
+<div class="vtop"><div><div class="tiles" style="margin-top:6px"><div class="tile ${day.taken >= s.places ? 'rs' : 'g'}"><b>${day.taken}/${s.places}</b><span>${day.taken >= s.places ? 'complet' : `${s.places - day.taken} place${s.places - day.taken > 1 ? 's' : ''} libre${s.places - day.taken > 1 ? 's' : ''}`}</span></div></div>
 <h2 class="h2">Qui vient</h2><div class="bk">${list || '<p class="empty">Personne encore.</p>'}</div>
 <p style="margin-top:18px"><a href="/equipe/calendrier">← le calendrier</a></p></div>
 <div><div class="box"><h3>Ajouter quelqu’un</h3>${full ? `<p class="flash no">C’est complet (${full.taken}/${full.places}). On ajoute quand même ?</p>` : ''}

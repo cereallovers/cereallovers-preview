@@ -240,8 +240,9 @@ await ok('booking: moving a voucher to another Saturday frees the first one; can
 console.log('team desk: the pages');
 const SITE = 'https://www.cereallovers.lu';
 function wire(t) { t.d.desk = (req) => R.handleDesk(req, t.d); t.d.deskVoucher = (me, code, q) => R.voucherView(t.d, me, code, q); return t; }
-async function hit(t, path, { method = 'GET', form, cookie, origin = SITE } = {}) {
+async function hit(t, path, { method = 'GET', form, cookie, origin = SITE, site } = {}) {
   const headers = { 'x-real-ip': '1.2.3.4' };
+  if (site) headers['sec-fetch-site'] = site;
   if (cookie) headers.cookie = cookie;
   let body;
   if (form) { headers['content-type'] = 'application/x-www-form-urlencoded'; body = new URLSearchParams(form).toString(); if (origin) headers.origin = origin; }
@@ -295,7 +296,7 @@ await ok('pages: generator + list side by side; unpaid â†’ waiting list, paid â†
   assert.match(page.text, /La liste/);
   const w = await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'create', ...FORM } });
   assert.equal(w.location, '/equipe/bons?f=waiting&ok=waiting');
-  assert.match((await hit(t, '/equipe/bons?f=waiting', { cookie: ck })).text, /attend le paiement/);
+  assert.match((await hit(t, '/equipe/bons?f=waiting', { cookie: ck })).text, /chip waiting">en attente/);
   const p = await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'create', ...FORM, seen: '1' } });
   const code = p.location.match(/^\/bon\/(CL-[A-Z0-9-]+)\?ok=new$/)[1];
   const v = await hit(t, '/bon/' + code + '?ok=new', { cookie: ck });
@@ -366,6 +367,21 @@ await ok('pages: admins only for the team page; other sites cannot press buttons
   const x = await hit(t, '/equipe', { method: 'POST', cookie: ck, origin: 'https://evil.example', form: { op: 'create', ...FORM, seen: '1' } });
   assert.equal(x.status, 403);
   assert.equal((await hit(t, '/bon/equipe')).location, '/equipe');
+});
+
+await ok('pages: a browser that sends Origin "null" from our own page still works; from elsewhere it does not', async () => {
+  const t = wire(rig());
+  const ck = await enter(t);
+  const mine = await hit(t, '/equipe', { method: 'POST', cookie: ck, origin: 'null', site: 'same-origin', form: { op: 'create', ...FORM } });
+  assert.equal(mine.status, 303);
+  const theirs = await hit(t, '/equipe', { method: 'POST', cookie: ck, origin: 'null', site: 'cross-site', form: { op: 'create', ...FORM } });
+  assert.equal(theirs.status, 403);
+  const bare = await hit(t, '/equipe', { method: 'POST', cookie: ck, origin: 'null', form: { op: 'create', ...FORM } });
+  assert.equal(bare.status, 403);
+  const page = await R.handleDesk(new Request(SITE + '/equipe'), t.d);
+  assert.equal(page.headers.get('referrer-policy'), 'same-origin');
+  const pub = await V.handle(new Request(SITE + '/bon'), t.d);
+  assert.equal(pub.headers.get('referrer-policy'), 'same-origin');
 });
 
 console.log(`\n${passed} passed`);
