@@ -81,9 +81,10 @@ const mac = (data, secret) => crypto.createHmac('sha256', secret).update(data).d
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 export const nameOf = (email) => NAMES[email] || email.split('@')[0].replace(/^./, (c) => c.toUpperCase());
 
+// email.expiry.issued.signature ("issued" lets an admin cut off older phones: roster "since")
 export function makeSession(email, cfg, now, days = 90) {
   if (!cfg.secret) throw new Error('LEAD_SECRET missing');
-  const p = Buffer.from(email).toString('base64url') + '.' + (now + days * DAY);
+  const p = Buffer.from(email).toString('base64url') + '.' + (now + days * DAY) + '.' + now;
   return p + '.' + mac('team:' + p, cfg.secret);
 }
 // list: the team roster from storage (team.js); without it, the settings' list
@@ -91,11 +92,13 @@ export function readSession(cookieHeader, cfg, now, list) {
   if (!cfg.secret) return null;
   const m = String(cookieHeader || '').match(new RegExp('(?:^|;\\s*)' + COOKIE + '=([^;]+)'));
   if (!m) return null;
-  const [e, exp, sig] = m[1].split('.');
-  if (!e || !exp || !sig || !same(sig, mac('team:' + e + '.' + exp, cfg.secret)) || Number(exp) < now) return null;
+  const parts = m[1].split('.');
+  const sig = parts.pop(), [e, exp, iat = '0'] = parts;              // older cookies have no issue time
+  if (!e || !exp || !sig || parts.length > 3 || !same(sig, mac('team:' + parts.join('.'), cfg.secret)) || Number(exp) < now) return null;
   const email = Buffer.from(e, 'base64url').toString();
   const who = list ? list.find((x) => x.email === email) : cfg.team.includes(email) && { email, name: nameOf(email), admin: cfg.admins.includes(email) };
   if (!who) return null;                                    // taken off the list = out, at once
+  if (who.since && Number(iat) < Number(who.since)) return null;   // "log out everywhere", or removed and added again
   return { email, name: who.name, admin: Boolean(who.admin), color: who.color || '#7eb24f' };
 }
 const cookie = (value, maxAge) => `${COOKIE}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
@@ -116,10 +119,12 @@ export async function requestLogin({ store, send, cfg, now, email, ip }) {
   await send({ from: cfg.from, to: email, subject: m.subject, html: m.html, text: m.text });
   return { ok: true, sent: true, code };          // code returned for the tests only; the page never shows it
 }
-export async function checkLogin({ store, cfg, now, email, code }) {
+// known: the desk already found this person on the stored roster (members added later are not in the settings)
+export async function checkLogin({ store, cfg, now, email, code, known = false, ip = '' }) {
   email = String(email || '').trim().toLowerCase();
   code = String(code || '').replace(/\D/g, '');
-  if (!cfg.team.includes(email)) return { ok: false };
+  if (!known && !cfg.team.includes(email)) return { ok: false };
+  if (ip && (await store.incrWindow('rl:tryip:' + ip, 15 * 60)) > 12) return { ok: false, why: 'tries' };
   const r = await store.hgetall('login:' + email);
   if (!r.h || Number(r.exp) < now) return { ok: false, why: 'expired' };
   if ((await store.incrWindow('rl:try:' + email, 15 * 60)) > 5) { await store.hdel('login:' + email, 'h'); return { ok: false, why: 'tries' }; }
@@ -218,7 +223,7 @@ export async function handle(request, d) {
   // the team desk (deskroutes.js) does the team's side: its pages, its buttons, the login
   if (d.desk) {
     if (request.method === 'POST') return d.desk(request);
-    if (page === 'equipe') return redirect('/equipe');
+    if (page === 'equipe') { const n = normalize(q.get('next')); return redirect(n ? '/equipe?next=' + encodeURIComponent('/bon/' + n) : '/equipe'); }
     if (me && code) { const c = normalize(code); if (c) return htmlRes(await d.deskVoucher(me, c, q)); }
   }
   if (request.method === 'POST') {

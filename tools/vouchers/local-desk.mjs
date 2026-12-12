@@ -50,7 +50,9 @@ http.createServer(async (req, res) => {
       const request = new Request(url, { method: req.method, headers, body });
       const r = url.pathname.startsWith('/bon') ? await V.handle(request, d) : await handleDesk(request, d);
       const h = Object.fromEntries(r.headers);
-      if (h['set-cookie']) h['set-cookie'] = h['set-cookie'].replace('; Secure', '');   // plain http on this machine
+      delete h['set-cookie'];
+      const sc = r.headers.getSetCookie().map((c) => c.replace('; Secure', ''));   // plain http on this machine
+      if (sc.length) h['set-cookie'] = sc;
       res.writeHead(r.status, h);
       return res.end(Buffer.from(await r.arrayBuffer()));
     }

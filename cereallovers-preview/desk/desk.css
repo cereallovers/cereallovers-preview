@@ -157,7 +157,8 @@ textarea.mail{width:100%;min-height:220px;border:2px solid var(--ink);border-rad
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
 .confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear forwards}
 @keyframes fall{to{top:105vh;transform:rotate(720deg) translateX(40px)}}
-@media print{.top,.no-print,.gen{display:none!important}.desk{display:block}body{background:#fff}}
+.prt{display:none}
+@media print{.scr{display:none}.prt{display:inline}.top,.no-print,.gen{display:none!important}.desk{display:block}body{background:#fff}}
 @media (prefers-reduced-motion:reduce){.confetti{display:none}.stamp-used{animation:none}}
 [hidden]{display:none!important}
 @media (max-width:600px){.tiles{grid-template-columns:1fr 1fr;gap:10px}.tile{padding:14px 12px 12px;box-shadow:3px 3px 0 var(--ink)}.tile b{font-size:34px}.tile span{font-size:14px}}

@@ -56,14 +56,15 @@ function layout(me, tab, title, body, { party = false, demo = false } = {}) {
 }
 
 // ---------- login: type your first name ----------
-export function loginPage(list, { bad = '', next = '', demo = false } = {}) {
-  const bubbles = list.map((m) => `<button type="button" class="bubble" data-name="${esc(m.name)}"><i style="background:${esc(m.color)}">${esc(m.name[0])}</i>${esc(m.name)}</button>`).join('');
+// names: only on a phone that has logged in before (or the test copy); a stranger sees no team names
+export function loginPage(list, { bad = '', next = '', demo = false, names = false } = {}) {
+  const bubbles = !names ? '' : list.map((m) => `<button type="button" class="bubble" data-name="${esc(m.name)}"><i style="background:${esc(m.color)}">${esc(m.name[0])}</i>${esc(m.name)}</button>`).join('');
   return layout(null, '', 'Bonjour', `<div class="login">
-<h1 class="hello">Salut ! C’est qui ?</h1><p class="soft">Tape ton prénom (ou touche ta bulle). On t’envoie un code par e-mail.</p>
+<h1 class="hello">Salut ! C’est qui ?</h1><p class="soft">Tape ton prénom${bubbles ? ' (ou touche ta bulle)' : ''}. On t’envoie un code par e-mail.</p>
 ${bad ? `<p class="flash no">${esc(bad)}</p>` : ''}
 <form method="post" action="/equipe"><input type="hidden" name="op" value="login"><input type="hidden" name="next" value="${esc(next)}">
 <input class="who" id="who" name="name" placeholder="ton prénom" autocomplete="given-name" autocapitalize="words" required autofocus>
-<div class="bubbles">${bubbles}</div>
+${bubbles ? `<div class="bubbles">${bubbles}</div>` : ''}
 <button class="btn wide">Recevoir mon code ✉️</button></form>
 <p class="soft small" style="margin-top:22px">Tu as un bon à vérifier ? <a href="/bon">Taper un code</a></p>${demo ? '<p class="soft small">Copie de test : le code arrive chez Ivana, quel que soit le prénom.</p>' : ''}</div>`);
 }
@@ -104,9 +105,10 @@ ${nx ? `<a class="tile rs" href="/equipe/jour/${nx.date}"><b>${nx.taken}/${nx.pl
 }
 
 // ---------- the desk: generator + list ----------
-function genForm(f, today) {
+function genForm(f, today, once = '') {
   const radio = (name, opts, cur) => `<div class="seg">${Object.entries(opts).map(([k, l]) => `<label><input type="radio" name="${name}" value="${k}"${k === cur ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
-  return `<form id="gen" method="post" action="/equipe" autocomplete="off"><input type="hidden" name="op" value="create">
+  return `<form id="gen" method="post" action="/equipe" autocomplete="off"><input type="hidden" name="op" value="create"><input type="hidden" name="once" value="${esc(once)}">
+${f.code ? `<input type="hidden" name="code" value="${esc(f.code)}"><p class="flash">Carte déjà imprimée : ce bon prendra le code <b>${esc(f.code)}</b>.</p>` : ''}
 <div class="field"><span>Ce qu’on offre</span>${radio('offer', Object.fromEntries(Object.entries(OFFERS).map(([k, v]) => [k, v.fr])), f.offer || 'hobby')}</div>
 <div data-for="hobby">${radio('theme', { latte: 'latte art', espresso: 'espresso', choix: 'au choix' }, f.theme || 'choix')}</div>
 <label class="field" data-for="montant" hidden><span>Montant (€)</span><input name="amount" inputmode="numeric" value="${esc(f.amount || '')}" placeholder="50"></label>
@@ -124,7 +126,8 @@ function genForm(f, today) {
 <p class="soft small">Sans la case cochée, on garde la commande « en attente » : pas de code tant que l’argent n’est pas là.</p></form>`;
 }
 
-export function deskPage(me, { rows, counts, f = 'all', q = '', form = {}, flash = '', bad = '', now, demo }) {
+const mask = (c) => c.slice(0, 8) + '••••';
+export function deskPage(me, { rows, counts, f = 'all', q = '', form = {}, flash = '', bad = '', now, demo, once = '' }) {
   const tabs = [['all', 'Tous'], ['waiting', 'En attente'], ['valid', 'Valables'], ['used', 'Utilisés'], ['expired', 'Expirés / bloqués'], ['stock', 'Stock']];
   const filt = tabs.map(([k, l]) => `<a href="/equipe/bons?f=${k}${q ? '&q=' + encodeURIComponent(q) : ''}"${k === f ? ' class="on"' : ''}>${l}<i>${counts[k] ?? ''}</i></a>`).join('');
   const list = rows.map((r) => {
@@ -132,12 +135,12 @@ export function deskPage(me, { rows, counts, f = 'all', q = '', form = {}, flash
     const chip = r.bookedFor && r.state === 'valid' ? `<span class="chip booked">réservé ${shortDay(r.bookedFor)}</span>` : `<span class="chip ${r.state}">${STATE[r.state]}</span>`;
     const names = r.to || r.from ? `${esc(r.to || '—')} <em>de ${esc(r.from || '—')}</em>` : `<em>pas encore vendu</em>`;
     const when = r.state === 'used' ? `utilisé ${court(r.usedAt)}` : r.state === 'waiting' ? `noté ${ago(r.at, now)}` : r.validUntil ? `jusqu’au ${court(r.validUntil)}` : '';
-    return `<a class="r" href="${href}">${chip}<span class="who">${names}</span><span class="code">${r.code ? esc(r.code) : 'pas de code'}</span><span class="what">${esc(r.value)}${r.soldBy ? ` · par ${esc(r.soldBy)}` : ''}</span><span class="when">${when}</span></a>`;
+    return `<a class="r" href="${href}">${chip}<span class="who">${names}</span><span class="code">${r.code ? `<span class="scr">${esc(r.code)}</span><span class="prt">${esc(mask(r.code))}</span>` : 'pas de code'}</span><span class="what">${esc(r.value)}${r.soldBy ? ` · par ${esc(r.soldBy)}` : ''}</span><span class="when">${when}</span></a>`;
   }).join('');
   return layout(me, 'bons', 'Bons cadeaux', `${flash ? `<p class="flash">${flash}</p>` : ''}${bad ? `<p class="flash no">${esc(bad)}</p>` : ''}
 <div class="desk"><section class="gen" id="nouveau"><div class="box"><h3>Nouveau bon cadeau</h3>
 <div class="cardwrap"><canvas id="card" width="1200" height="1220"></canvas><span class="tag">aperçu en direct</span></div>
-<div style="margin-top:16px">${genForm(form, ymd(now))}</div></div></section>
+<div style="margin-top:16px">${genForm(form, ymd(now), once)}</div></div></section>
 <section><h2 class="h2" style="margin-top:0">La liste</h2><div class="filters">${filt}</div>
 <form class="search" method="get" action="/equipe/bons"><input type="hidden" name="f" value="${esc(f)}"><input name="q" value="${esc(q)}" placeholder="chercher un nom, un code, un e-mail…"><button class="btn small">Chercher</button></form>
 <div class="rows">${list || '<p class="empty">Rien ici pour l’instant.</p>'}</div>
@@ -148,7 +151,7 @@ export function deskPage(me, { rows, counts, f = 'all', q = '', form = {}, flash
 export function voucherPage(me, { v, st, code, card, sessions, mail, flash = '', bad = '', party = false, now, demo, full = null }) {
   if (!v) return layout(me, 'bons', 'Code inconnu', `<div class="state unknown" style="margin-top:22px"><i>inconnu</i><b>${esc(code)}</b></div><p>Ce code n’existe pas chez nous. Vérifie les lettres, ou <a href="/equipe/bons">cherche dans la liste</a>.</p>`, { demo });
   const head = ({ valid: () => ['valable', 'On peut l’utiliser.'], used: () => ['déjà utilisé', `le ${jour(v.usedAt)} à ${heure(v.usedAt)}, par ${esc(v.usedBy)}`], expired: () => ['expiré', `depuis le ${jour(v.validUntil)}`],
-    blocked: () => ['bloqué', esc(v.blockedWhy || 'par l’équipe')], unsold: () => ['en stock', 'Pas encore vendu : il sera pris par le générateur.'] }[st] || (() => ['?', '']))();
+    blocked: () => ['bloqué', esc(v.blockedWhy || 'par l’équipe')], unsold: () => ['en stock', 'Pas encore vendu.'] }[st] || (() => ['?', '']))();
   const facts = [
     ['Code', `<div class="code-big">${esc(v.code)}</div>`], ['Ce qu’on offre', esc(v.value)], ['Pour', esc(v.to || '—')], ['De la part de', esc(v.from || '—')],
     v.message ? ['Petit mot', esc(v.message)] : null,
@@ -171,6 +174,8 @@ ${full ? `<input type="hidden" name="sure" value="1"><input type="hidden" name="
 <button class="btn ${full ? 'red' : 'green'} wide">${full ? 'Oui, ajouter quand même' : v.bookedFor ? 'Changer de samedi' : 'Réserver'}</button></form>
 ${v.bookedFor && v.bookingId ? `<form method="post" action="/equipe" data-sure="Annuler la réservation du ${esc(dayName(v.bookedFor))} ?" style="margin-top:10px"><input type="hidden" name="op" value="unbook"><input type="hidden" name="id" value="${esc(v.bookingId)}"><input type="hidden" name="code" value="${esc(v.code)}"><button class="btn light small">Annuler la réservation</button></form>` : ''}</div>` : '';
   const useBox = st === 'valid' || st === 'expired' ? `<form method="post" action="/equipe" data-sure="Utiliser le bon ${esc(v.code)} maintenant ? Ce sera pour de bon."><input type="hidden" name="op" value="use"><input type="hidden" name="code" value="${esc(v.code)}"><button class="btn wide">Utiliser le bon maintenant</button></form>` : '';
+  const sellBox = st === 'unsold' && !v.claimedAt ? `<a class="btn green wide" href="/equipe/bons?code=${esc(v.code)}#nouveau">Vendre ce code (carte déjà imprimée)</a>
+<p class="soft small">Sinon le générateur le prendra tout seul pour le prochain cours Hobby.</p>` : st === 'unsold' ? '<p class="soft small">Réservé pour une commande en attente de paiement.</p>' : '';
   const blockBox = ['valid', 'expired', 'unsold'].includes(st) ? `<details style="margin-top:14px"><summary>Bloquer ce code (perdu, vu par quelqu’un…)</summary>
 <form method="post" action="/equipe" data-sure="Bloquer ${esc(v.code)} ? Il ne marchera plus jamais." style="margin-top:10px"><input type="hidden" name="op" value="block"><input type="hidden" name="code" value="${esc(v.code)}">
 <label class="field"><span>Pourquoi ?</span><input name="why" maxlength="200" placeholder="perdu par le client"></label><button class="btn red small">Bloquer</button></form></details>` : '';
@@ -187,7 +192,7 @@ ${v.bookedFor && v.bookingId ? `<form method="post" action="/equipe" data-sure="
 <script type="application/json" id="card-data">${json(card)}</script>
 <p class="soft small no-print" style="margin-top:10px"><a href="/equipe/bons">← la liste</a></p></div>
 <div><div class="state ${st}"><i>${head[0]}</i><b>${head[1]}</b>${st === 'used' && party ? '<span class="stamp-used">UTILISÉ</span>' : ''}</div>
-${useBox}${blockBox}<div class="box" style="margin-top:16px"><table class="facts">${facts}</table></div>${bookBox ? '<div style="margin-top:16px">' + bookBox + '</div>' : ''}${sendBox ? '<div style="margin-top:16px">' + sendBox + '</div>' : ''}</div></div>`, { party: party && st === 'valid', demo });
+${useBox}${sellBox}${blockBox}<div class="box" style="margin-top:16px"><table class="facts">${facts}</table></div>${bookBox ? '<div style="margin-top:16px">' + bookBox + '</div>' : ''}${sendBox ? '<div style="margin-top:16px">' + sendBox + '</div>' : ''}</div></div>`, { party: party && st === 'valid', demo });
 }
 
 // ---------- waiting for payment ----------
@@ -261,15 +266,19 @@ export function dayPage(me, { s, day, full = null, bad = '', flash = '', demo })
 
 // ---------- the team (admins) ----------
 export function teamPage(me, { list, bad = '', flash = '', demo }) {
+  const out = (m) => `<form method="post" action="/equipe" data-sure="Déconnecter tous les téléphones de ${esc(m.name)} ? Il faudra se reconnecter avec un code."><input type="hidden" name="op" value="member-out"><input type="hidden" name="email" value="${esc(m.email)}"><button class="btn light small">Déconnecter partout</button></form>`;
   const rows = list.map((m) => `<div class="m"><span class="dot" style="background:${esc(m.color)}">${esc(m.name[0])}</span><div><b>${esc(m.name)}</b>${m.admin ? ' · <span class="chip waiting">admin</span>' : ''}<div class="soft small">${esc(m.email)}</div></div>
-${m.email === me.email ? '<span class="soft small">c’est toi</span>' : `<form method="post" action="/equipe" data-sure="Retirer ${esc(m.name)} de l’espace équipe ? Son téléphone sera déconnecté."><input type="hidden" name="op" value="member-del"><input type="hidden" name="email" value="${esc(m.email)}"><button class="btn light small">Retirer</button></form>`}</div>`).join('');
+${m.email === me.email ? `<span class="soft small">c’est toi</span>${out(m)}` : `${out(m)}<form method="post" action="/equipe" data-sure="Retirer ${esc(m.name)} de l’espace équipe ? Son téléphone sera déconnecté."><input type="hidden" name="op" value="member-del"><input type="hidden" name="email" value="${esc(m.email)}"><button class="btn light small">Retirer</button></form>`}</div>`).join('');
   return layout(me, 'team', 'L’équipe', `${flash ? `<p class="flash">${flash}</p>` : ''}${bad ? `<p class="flash no">${esc(bad)}</p>` : ''}
 <h1 class="hello">L’équipe<small>Qui peut entrer ici. Chacun se connecte avec son prénom et reçoit un code sur son adresse @cereallovers.lu.</small></h1>
 <div class="vtop"><div class="box team">${rows}</div>
 <div class="box"><h3>Ajouter quelqu’un</h3><form method="post" action="/equipe"><input type="hidden" name="op" value="member-add">
 <label class="field"><span>Prénom</span><input name="name" required maxlength="30"></label>
 <label class="field"><span>Adresse</span><input type="email" name="email" required placeholder="prenom@cereallovers.lu"></label>
-<label class="check"><input type="checkbox" name="admin" value="1"> Admin (peut gérer l’équipe)</label><button class="btn wide">Ajouter</button></form></div></div>`, { demo });
+<label class="check"><input type="checkbox" name="admin" value="1"> Admin (peut gérer l’équipe)</label><button class="btn wide">Ajouter</button></form></div></div>
+<div class="box" style="margin-top:22px"><h3>Codes préparés à l’avance (stock)</h3><p class="soft small">Colle ici ta liste (le fichier CODES, un e-mail, un code par ligne…). Seuls les codes CL-XXXX-XXXX sont lus ; ceux déjà là sont ignorés. Ils entrent en stock « pas encore vendu ».</p>
+<form method="post" action="/equipe"><input type="hidden" name="op" value="import"><label class="field"><span>Nom du lot</span><input name="batch" maxlength="40" placeholder="lot 1 · Noël 2026"></label>
+<label class="field"><span>Les codes</span><textarea name="codes" rows="5" required autocomplete="off" spellcheck="false"></textarea></label><button class="btn wide">Mettre en stock</button></form></div>`, { demo });
 }
 
 export function deskError(me, msg) {

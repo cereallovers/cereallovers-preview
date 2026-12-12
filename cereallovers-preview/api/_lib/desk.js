@@ -4,7 +4,7 @@
 // o:<id> / zset "orders" (waiting for payment, no code yet), b:<id> / zset bk:<date> (bookings),
 // hash "places" (date -> number of places).
 import crypto from 'node:crypto';
-import { getVoucher, listVouchers, newCode, state, endOfDay, ymd } from './vouchers.js';
+import { getVoucher, listVouchers, newCode, normalize, state, endOfDay, ymd } from './vouchers.js';
 import { fold } from './team.js';
 
 export const DEFAULT_PLACES = 8;
@@ -67,8 +67,9 @@ export async function takeStock(d) {
   return '';
 }
 
-async function issue(d, o, p, me, orderId = '') {
-  let code = o.offer === 'hobby' ? await takeStock(d) : '';
+// printed: a stock code already claimed for this sale (a card printed in advance, like voucher 01)
+async function issue(d, o, p, me, orderId = '', printed = '') {
+  let code = printed || (o.offer === 'hobby' ? await takeStock(d) : '');
   if (!code) {
     do { code = newCode(); } while (!(await d.store.hsetnx('v:' + code, 'code', code)));
     await d.store.zadd('vouchers', d.now, code);
@@ -84,19 +85,43 @@ async function issue(d, o, p, me, orderId = '') {
   return getVoucher(d.store, code);
 }
 
+// f.once: a fresh token in each generator form, so a double tap makes one voucher, not two
+// f.code: a stock code printed in advance; it is claimed now, so the generator never gives it to someone else
 export async function createOrder(d, f, me) {
   const o = clean(f, d.now);
   if (o.why) return { ok: false, why: o.why };
-  if (f.seen === '1') {
-    const p = payment(f, d.now);
-    if (p.why) return { ok: false, why: p.why };
-    return { ok: true, voucher: await issue(d, o, p, me) };
+  let p = null;
+  if (f.seen === '1') { p = payment(f, d.now); if (p.why) return { ok: false, why: p.why }; }
+  const once = /^[A-Za-z0-9]{16,40}$/.test(String(f.once || '')) ? 'once:' + f.once : '';
+  if (once) {
+    if (!(await d.store.hsetnx(once, 'r', 'busy'))) {
+      const r = (await d.store.hgetall(once)).r || '';
+      if (r.startsWith('v:')) return { ok: true, again: true, voucher: await getVoucher(d.store, r.slice(2)) };
+      if (r.startsWith('o:')) return { ok: true, again: true, order: await d.store.hgetall(r) };
+      return { ok: true, again: true };
+    }
+    await d.store.expire(once, 86400);
+  }
+  let printed = '';
+  if (f.code) {
+    printed = normalize(f.code);
+    const v = printed ? await getVoucher(d.store, printed) : null;
+    if (!v || v.status !== 'unsold' || v.usedAt || v.blockedAt || !(await d.store.hsetnx('v:' + printed, 'claimedAt', d.now))) {
+      if (once) await d.store.hdel(once, 'r');
+      return { ok: false, why: 'taken' };
+    }
+  }
+  if (p) {
+    const v = await issue(d, o, p, me, '', printed);
+    if (once) await d.store.hset(once, { r: 'v:' + v.code });
+    return { ok: true, voucher: v };
   }
   let id;
   do { id = id6('A'); } while (!(await d.store.hsetnx('o:' + id, 'id', id)));
-  await d.store.hset('o:' + id, { ...o, status: 'waiting', createdAt: d.now, createdBy: me.name, payName: cap(f.payName, 80), pay: PAYS[f.pay] ? f.pay : '' });
+  await d.store.hset('o:' + id, { ...o, status: 'waiting', createdAt: d.now, createdBy: me.name, payName: cap(f.payName, 80), pay: PAYS[f.pay] ? f.pay : '', reserved: printed });
   await d.store.zadd('orders', d.now, id);
-  await log(d, me.name, 'order', '', id);
+  if (once) await d.store.hset(once, { r: 'o:' + id });
+  await log(d, me.name, 'order', printed, id);
   return { ok: true, order: await d.store.hgetall('o:' + id) };
 }
 
@@ -113,7 +138,7 @@ export async function markPaid(d, id, f, me) {
   const p = payment(f, d.now);
   if (p.why) return { ok: false, why: p.why };
   if (!(await d.store.hsetnx('o:' + id, 'paidAt', d.now))) return { ok: false, why: 'paid' };
-  const v = await issue(d, o, { ...p, payName: p.payName || o.payName }, me, id);
+  const v = await issue(d, o, { ...p, payName: p.payName || o.payName }, me, id, o.reserved || '');
   await d.store.hset('o:' + id, { status: 'paid', code: v.code });
   return { ok: true, voucher: v };
 }
@@ -122,6 +147,10 @@ export async function cancelOrder(d, id, me) {
   const o = await getOrder(d, id);
   if (!o || o.status !== 'waiting') return { ok: false };
   await d.store.hset('o:' + id, { status: 'cancelled', cancelledAt: d.now, cancelledBy: me.name });
+  if (o.reserved) {                                     // its printed code goes back to the stock
+    const v = await getVoucher(d.store, o.reserved);
+    if (v && v.status === 'unsold') await d.store.hdel('v:' + o.reserved, 'claimedAt');
+  }
   await log(d, me.name, 'cancel', '', id);
   return { ok: true };
 }
@@ -139,7 +168,7 @@ export async function register(d, { f = 'all', q = '' } = {}) {
   const ids = await d.store.zrange('orders');
   for (const o of await d.store.hgetallMany(ids.map((x) => 'o:' + x))) {
     if (o.status !== 'waiting') continue;
-    rows.push({ type: 'order', id: o.id, to: o.to || '', from: o.from || '', value: valueText(o, 'fr'), state: 'waiting',
+    rows.push({ type: 'order', id: o.id, code: o.reserved || '', to: o.to || '', from: o.from || '', value: valueText(o, 'fr'), state: 'waiting',
       at: Number(o.createdAt || 0), soldBy: o.createdBy || '', email: o.email || '', payName: o.payName || '' });
   }
   const want = { all: null, waiting: ['waiting'], valid: ['valid'], used: ['used'], expired: ['expired', 'blocked'], stock: ['unsold'] }[f] ?? null;

@@ -7,10 +7,14 @@ import * as V from '../../cereallovers-preview/api/_lib/vouchers.js';
 import * as T from '../../cereallovers-preview/api/_lib/team.js';
 import * as D from '../../cereallovers-preview/api/_lib/desk.js';
 import * as R from '../../cereallovers-preview/api/_lib/deskroutes.js';
+import { readFileSync } from 'node:fs';
 
 const T0 = Date.parse('2026-12-12T10:00:00Z');
-let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log('  ✓', name); };
+let passed = 0, failed = 0;
+const ok = async (name, fn) => {
+  try { await fn(); passed++; console.log('  ✓', name); }
+  catch (e) { failed++; console.log('  ✗', name, '\n      ' + String(e.message).split('\n').filter(Boolean).slice(0, 3).join(' | ')); }
+};
 const flat = (s) => String(s).replace(/ /g, ' ');
 
 export function rig(env = {}) {
@@ -249,7 +253,7 @@ async function hit(t, path, { method = 'GET', form, cookie, origin = SITE, site 
   const req = new Request(SITE + path, { method, headers, body });
   const r = path.startsWith('/bon') ? await V.handle(req, t.d) : await R.handleDesk(req, t.d);
   const text = r.status === 303 ? '' : flat(await r.text());
-  return { status: r.status, text, location: r.headers.get('location'), setCookie: r.headers.get('set-cookie'), type: r.headers.get('content-type') };
+  return { status: r.status, text, location: r.headers.get('location'), setCookie: r.headers.get('set-cookie'), setCookies: r.headers.getSetCookie(), type: r.headers.get('content-type') };
 }
 async function enter(t, name = 'Laura') {
   const before = t.sent.length;
@@ -261,9 +265,9 @@ async function enter(t, name = 'Laura') {
   return r.setCookie.split(';')[0];
 }
 
-await ok('pages: the door asks your name (team bubbles); the code by e-mail lets you in for 90 days', async () => {
+await ok('pages: the door asks your name (team bubbles on a phone used before); the code by e-mail lets you in for 90 days', async () => {
   const t = wire(rig());
-  const door = await hit(t, '/equipe');
+  const door = await hit(t, '/equipe', { cookie: 'cl_hi=1' });
   assert.match(door.text, /Salut ! C’est qui/);
   for (const n of ['Ivana', 'Laura', 'Jordan']) assert.match(door.text, new RegExp('data-name="' + n + '"'));
   const before = t.sent.length;
@@ -273,7 +277,7 @@ await ok('pages: the door asks your name (team bubbles); the code by e-mail lets
   assert.equal(wrong.status, 403);
   const r = await hit(t, '/equipe', { method: 'POST', form: { op: 'code', name: 'Laura', code6: code, next: '/equipe/calendrier' } });
   assert.equal(r.location, '/equipe/calendrier');
-  assert.match(r.setCookie, /^cl_team=.+; Path=\/; Max-Age=7776000; HttpOnly; Secure; SameSite=Lax$/);
+  assert.match(r.setCookies[0], /^cl_team=.+; Path=\/; Max-Age=7776000; HttpOnly; Secure; SameSite=Lax$/);
   const evil = await hit(t, '/equipe', { method: 'POST', form: { op: 'code', name: 'Laura', code6: code, next: 'https://evil.example' } });
   assert.notEqual(evil.location, 'https://evil.example');
   const home = await hit(t, '/equipe', { cookie: r.setCookie.split(';')[0] });
@@ -384,4 +388,157 @@ await ok('pages: a browser that sends Origin "null" from our own page still work
   assert.equal(pub.headers.get('referrer-policy'), 'same-origin');
 });
 
+console.log('team desk: fixes after the review');
+
+await ok('login: someone an admin adds later (not in the settings) can log in with their code', async () => {
+  const t = wire(rig({ VOUCHER_TEAM: 'ivana.thill@cereallovers.lu', VOUCHER_ADMINS: 'ivana.thill@cereallovers.lu' }));
+  await T.roster(t.store, t.cfg);
+  await T.addMember(t.store, t.cfg, { name: 'Laura', email: 'laura.lefevre@cereallovers.lu' }, T0);
+  const ck = await enter(t, 'Laura');
+  assert.match((await hit(t, '/equipe', { cookie: ck })).text, /(Bonjour|Bon après-midi|Bonsoir) Laura/);
+});
+
+await ok('stock: a printed card (voucher 01) waits for payment with its own code; nobody else is sold that code', async () => {
+  const t = rig();
+  await stock(t, ['CL-2222-2222', 'CL-3333-3333', 'CL-4444-4444']);
+  const g = await D.createOrder(t.d, { ...FORM, to: 'Georgiana', code: 'CL-2222-2222' }, ME);
+  assert.equal(g.ok, true);
+  assert.ok(g.order);
+  const other = await D.createOrder(t.d, { ...FORM, seen: '1' }, ME);
+  assert.equal(other.voucher.code, 'CL-3333-3333');
+  const paid = await D.markPaid(t.d, g.order.id, { seen: '1', paidOn: '2026-12-12' }, ME);
+  assert.equal(paid.voucher.code, 'CL-2222-2222');
+  assert.equal(paid.voucher.to, 'Georgiana');
+  const direct = await D.createOrder(t.d, { ...FORM, seen: '1', code: 'CL-4444-4444' }, ME);
+  assert.equal(direct.voucher.code, 'CL-4444-4444');
+  const again = await D.createOrder(t.d, { ...FORM, seen: '1', code: 'CL-2222-2222' }, ME);
+  assert.equal(again.ok, false);
+  assert.equal(again.why, 'taken');
+  await stock(t, ['CL-5555-5555']);
+  const c = await D.createOrder(t.d, { ...FORM, code: 'CL-5555-5555' }, ME);
+  assert.equal((await D.register(t.d, { f: 'stock' })).length, 0);
+  await D.cancelOrder(t.d, c.order.id, ME);
+  assert.deepEqual((await D.register(t.d, { f: 'stock' })).map((r) => r.code), ['CL-5555-5555']);
+});
+
+await ok('stock pages: a stock code\'s page offers "sell this code"; the generator then carries that code', async () => {
+  const t = wire(rig());
+  const ck = await enter(t);
+  await stock(t, ['CL-2222-2222']);
+  const page = await hit(t, '/bon/CL-2222-2222', { cookie: ck });
+  assert.match(page.text, /href="\/equipe\/bons\?code=CL-2222-2222#nouveau"/);
+  const gen = await hit(t, '/equipe/bons?code=CL-2222-2222', { cookie: ck });
+  assert.match(gen.text, /name="code" value="CL-2222-2222"/);
+});
+
+await ok('import: an admin pastes the batch list in the desk; codes go to the stock, only counts come back; others cannot', async () => {
+  const t = wire(rig());
+  const admin = await enter(t, 'Ivana');
+  assert.match((await hit(t, '/equipe/equipe', { cookie: admin })).text, /name="op" value="import"/);
+  const r = await hit(t, '/equipe', { method: 'POST', cookie: admin, form: { op: 'import', codes: 'n;code\n1;CL-6666-6666\n2;cl 7777 7777' } });
+  assert.equal(r.status, 303);
+  assert.match(r.location, /added=2/);
+  assert.doesNotMatch(r.location, /CL-/);
+  assert.deepEqual((await D.register(t.d, { f: 'stock' })).map((x) => x.code).sort(), ['CL-6666-6666', 'CL-7777-7777']);
+  const laura = await enter(t, 'Laura');
+  assert.equal((await hit(t, '/equipe', { method: 'POST', cookie: laura, form: { op: 'import', codes: 'CL-8888-8888' } })).status, 403);
+});
+
+await ok('print: the printed list hides the end of every code', async () => {
+  const t = wire(rig());
+  const ck = await enter(t);
+  await stock(t, ['CL-2222-3333']);
+  const p = await hit(t, '/equipe/bons?f=stock', { cookie: ck });
+  assert.match(p.text, /class="prt">CL-2222-••••</);
+  const css = readFileSync(new URL('../../cereallovers-preview/desk/desk.css', import.meta.url), 'utf8');
+  assert.match(css, /\.prt\{display:none\}/);
+  assert.match(css, /@media print\{[^}]*\.scr\{display:none\}/);
+});
+
+await ok('door: a stranger sees no team names; a phone that logged in before gets the bubbles; a preview shows them', async () => {
+  const t = wire(rig());
+  const door = await hit(t, '/equipe');
+  assert.doesNotMatch(door.text, /data-name=/);
+  assert.doesNotMatch(door.text, /Jordan/);
+  assert.match((await hit(t, '/equipe', { cookie: 'cl_hi=1' })).text, /data-name="Jordan"/);
+  await hit(t, '/equipe', { method: 'POST', form: { op: 'login', name: 'Laura' } });
+  const code = t.sent.pop().subject.replace(/\D/g, '');
+  const r = await hit(t, '/equipe', { method: 'POST', form: { op: 'code', name: 'Laura', code6: code } });
+  assert.match(r.setCookies[0], /^cl_team=.+; Path=\/; Max-Age=7776000; HttpOnly; Secure; SameSite=Lax$/);
+  assert.ok(r.setCookies.some((c) => /^cl_hi=1; Path=\/equipe;/.test(c)));
+  const prev = wire(rig({ VERCEL_ENV: 'preview' }));
+  assert.match((await hit(prev, '/equipe')).text, /data-name="Laura"/);
+});
+
+await ok('door: too many wrong codes from one place stops further tries, even for another name', async () => {
+  const t = wire(rig());
+  for (const n of ['Ivana', 'Jordan', 'hello']) {
+    await hit(t, '/equipe', { method: 'POST', form: { op: 'login', name: n } });
+    const right = t.sent[t.sent.length - 1].subject.replace(/\D/g, '');
+    for (let i = 0; i < 4; i++) await hit(t, '/equipe', { method: 'POST', form: { op: 'code', name: n, code6: right === '000000' ? '111111' : '000000' } });
+  }
+  await hit(t, '/equipe', { method: 'POST', form: { op: 'login', name: 'Laura' } });
+  const code = t.sent[t.sent.length - 1].subject.replace(/\D/g, '');
+  const r = await hit(t, '/equipe', { method: 'POST', form: { op: 'code', name: 'Laura', code6: code } });
+  assert.equal(r.status, 403);
+});
+
+await ok('log out everywhere: an admin cuts off all of someone\'s phones; re-adding a removed member does not bring old phones back', async () => {
+  const t = wire(rig());
+  const laura = await enter(t, 'Laura');
+  const admin = await enter(t, 'Ivana');
+  assert.match((await hit(t, '/equipe/equipe', { cookie: admin })).text, /name="op" value="member-out"/);
+  t.d.now = T0 + 60000;
+  await hit(t, '/equipe', { method: 'POST', cookie: admin, form: { op: 'member-out', email: 'laura.lefevre@cereallovers.lu' } });
+  assert.match((await hit(t, '/equipe', { cookie: laura })).text, /Salut ! C’est qui/);
+  assert.match((await hit(t, '/equipe', { cookie: admin })).text, /Ivana/);
+  const laura2 = await enter(t, 'Laura');
+  assert.match((await hit(t, '/equipe', { cookie: laura2 })).text, /(Bonjour|Bon après-midi|Bonsoir) Laura/);
+  t.d.now = T0 + 120000;
+  await T.removeMember(t.store, t.cfg, 'laura.lefevre@cereallovers.lu');
+  await T.addMember(t.store, t.cfg, { name: 'Laura', email: 'laura.lefevre@cereallovers.lu' }, t.d.now);
+  assert.match((await hit(t, '/equipe', { cookie: laura2 })).text, /Salut ! C’est qui/);
+});
+
+await ok('generator: a double tap on "Créer" makes one voucher, not two (and one waiting order, not two)', async () => {
+  const t = wire(rig());
+  const ck = await enter(t);
+  const once = (await hit(t, '/equipe/bons', { cookie: ck })).text.match(/name="once" value="([A-Za-z0-9]+)"/)[1];
+  const a = await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'create', ...FORM, seen: '1', once } });
+  const b = await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'create', ...FORM, seen: '1', once } });
+  assert.equal(a.location, b.location);
+  assert.equal((await D.register(t.d, { f: 'valid' })).length, 1);
+  const once2 = (await hit(t, '/equipe/bons', { cookie: ck })).text.match(/name="once" value="([A-Za-z0-9]+)"/)[1];
+  assert.notEqual(once2, once);
+  await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'create', ...FORM, once: once2 } });
+  await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'create', ...FORM, once: once2 } });
+  assert.equal((await D.register(t.d, { f: 'waiting' })).length, 1);
+});
+
+await ok('booking: a mistyped voucher code on the day page is refused, not booked without the voucher', async () => {
+  const t = wire(rig());
+  const ck = await enter(t);
+  const r = await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'book', back: 'day', date: '2027-01-09', name: 'Marie', code: 'CL-12' } });
+  assert.match(r.location, /bad=voucher/);
+  assert.equal((await D.bookingsOn(t.d, '2027-01-09')).list.length, 0);
+});
+
+await ok('roster: the last admin cannot take away their own admin rights', async () => {
+  const t = rig({ VOUCHER_TEAM: 'ivana.thill@cereallovers.lu', VOUCHER_ADMINS: 'ivana.thill@cereallovers.lu' });
+  await T.roster(t.store, t.cfg);
+  const r = await T.addMember(t.store, t.cfg, { name: 'Ivana', email: 'ivana.thill@cereallovers.lu', admin: false });
+  assert.equal(r.ok, false);
+  assert.equal(r.why, 'last-admin');
+  assert.equal((await T.roster(t.store, t.cfg)).find((m) => m.name === 'Ivana').admin, true);
+});
+
+await ok('scan → "connexion équipe" → log in → back on the voucher that was scanned', async () => {
+  const t = wire(rig());
+  const r = await hit(t, '/bon/equipe?next=CL-2222-3333');
+  assert.equal(r.location, '/equipe?next=%2Fbon%2FCL-2222-3333');
+  const door = await hit(t, '/equipe?next=%2Fbon%2FCL-2222-3333');
+  assert.match(door.text, /name="next" value="\/bon\/CL-2222-3333"/);
+});
+
 console.log(`\n${passed} passed`);
+if (failed) { console.log(`${failed} FAILED`); process.exit(1); }

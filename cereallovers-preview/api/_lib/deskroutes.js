@@ -1,6 +1,7 @@
 // /equipe (the team desk) and the team's view of /bon/<code>: routing and the buttons.
 // Logic in desk.js / team.js / vouchers.js, pages in deskpages.js.
 import { readFileSync } from 'node:fs';
+import crypto from 'node:crypto';
 import * as V from './vouchers.js';
 import * as T from './team.js';
 import * as D from './desk.js';
@@ -17,6 +18,7 @@ const WHY = {
   amount: 'Le montant doit être entre 5 et 2000 €.', offer: 'Choisis ce qu’on offre.', other: 'Écris ce qu’il y a sur le bon.', email: 'Cette adresse e-mail a l’air fausse.',
   seen: 'Coche « J’ai vu le paiement » pour créer le bon.', voucher: 'Ce bon n’est pas valable, on ne peut pas le réserver.', name: 'Il manque le nom.',
   paid: 'Cette commande a déjà été payée.', none: 'Commande introuvable.', bad: 'Prénom et adresse @cereallovers.lu, s’il te plaît.', 'last-admin': 'Il faut garder au moins un admin.',
+  taken: 'Ce code imprimé n’est plus libre (déjà vendu, réservé ou bloqué).',
 };
 const enDate = (ms) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Luxembourg', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(Number(ms)));
 const cap1 = (s) => { const w = String(s || '').trim().split(/\s+/)[0].slice(0, 30); return w ? w[0].toUpperCase() + w.slice(1) : ''; };
@@ -25,10 +27,13 @@ const safeNext = (s) => (/^\/(equipe|bon\/CL-)[\w/?=&.-]*$/.test(String(s || '')
 const html = (body, status = 200, extra = {}) => new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'same-origin', ...extra } });
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 function redirect(to, setCookie) {
-  const h = { Location: to, 'Cache-Control': 'no-store' };
-  if (setCookie) h['Set-Cookie'] = setCookie;
+  const h = new Headers({ Location: to, 'Cache-Control': 'no-store' });
+  for (const c of [].concat(setCookie || [])) h.append('Set-Cookie', c);
   return new Response(null, { status: 303, headers: h });
 }
+// a phone that has logged in once: the door may show the team bubbles there (never to a stranger)
+const HI = 'cl_hi=1; Path=/equipe; Max-Age=34560000; Secure; SameSite=Lax';
+const knownPhone = (request) => /(?:^|;\s*)cl_hi=1(?:;|$)/.test(request.headers.get('cookie') || '');
 function sameOrigin(request, url) {
   const o = request.headers.get('origin');
   if (!o) return true;
@@ -52,12 +57,12 @@ export async function handleDesk(request, d) {
   if (request.method === 'POST') {
     if (!sameOrigin(request, url)) return html(P.deskError(null, 'Cette action doit venir de notre site.'), 403);
     const f = Object.fromEntries(new URLSearchParams(await request.text()));
-    return post(f, { me, list, d, ip, courses, demo });
+    return post(f, { me, list, d, ip, courses, demo, names: demo || knownPhone(request) });
   }
   const path = (q.get('p') ?? url.pathname.replace(/^\/(api\/)?equipe\/?/, '')).replace(/\/+$/, '');
   if (!me) {
     if (q.get('pour')) return html(P.codePage(cap1(q.get('pour')), { demo, next: safeNext(q.get('next')) }));
-    return html(P.loginPage(list, { demo, next: path ? '/equipe/' + path : '' }));
+    return html(P.loginPage(list, { demo, next: safeNext(q.get('next')) || (path ? '/equipe/' + path : ''), names: demo || knownPhone(request) }));
   }
   if (path === '') {
     const [s, next, log] = await Promise.all([D.stats(d), D.calendar(d, courses), readLog(d)]);
@@ -72,7 +77,8 @@ export async function handleDesk(request, d) {
   if ((m = path.match(/^jour\/(\d{4}-\d{2}-\d{2})$/))) return html(await dayView(d, me, m[1], courses, q, demo));
   if (path === 'equipe') {
     if (!me.admin) return html(P.deskError(me, 'Réservé aux admins.'), 403);
-    return html(P.teamPage(me, { list, demo, flash: q.get('ok') ? 'C’est fait ✓' : '', bad: WHY[q.get('bad')] || '' }));
+    const imp = q.get('ok') === 'import' ? `${Number(q.get('added')) || 0} code(s) ajouté(s) au stock${Number(q.get('skipped')) ? ` · ${Number(q.get('skipped'))} déjà là` : ''}${Number(q.get('nbad')) ? ` · ${Number(q.get('nbad'))} illisible(s)` : ''}.` : '';
+    return html(P.teamPage(me, { list, demo, flash: imp || (q.get('ok') ? 'C’est fait ✓' : ''), bad: WHY[q.get('bad')] || '' }));
   }
   return html(P.deskError(me, 'Cette page n’existe pas.'), 404);
 }
@@ -85,7 +91,8 @@ async function desk(d, me, q, demo, extra = {}) {
   for (const r of all) { const k = r.state === 'blocked' ? 'expired' : r.state; counts[k] = (counts[k] || 0) + 1; }
   const rows = await D.register(d, { f, q: q.get('q') || '' });
   const flash = q.get('ok') === 'waiting' ? 'Commande gardée « en attente ». Pas de code tant que le paiement n’est pas là.' : q.get('ok') === 'cancel' ? 'Commande annulée.' : '';
-  return P.deskPage(me, { rows, counts, f, q: q.get('q') || '', flash, now: d.now, demo, ...extra });
+  const printed = V.normalize(q.get('code'));
+  return P.deskPage(me, { rows, counts, f, q: q.get('q') || '', flash, now: d.now, demo, form: printed ? { code: printed } : {}, once: crypto.randomBytes(12).toString('hex'), ...extra });
 }
 
 async function dayView(d, me, date, courses, q, demo, extra = {}) {
@@ -114,7 +121,7 @@ export async function voucherView(d, me, code, q, extra = {}) {
   return P.voucherPage(me, { v, st, code, card, sessions, mail, flash, bad: WHY[q && q.get('bad')] || '', party: ok === 'new' || ok === 'use', now: d.now, demo, ...extra });
 }
 
-async function post(f, { me, list, d, ip, courses, demo }) {
+async function post(f, { me, list, d, ip, courses, demo, names }) {
   const op = f.op || '';
   if (op === 'login') {
     await T.requestLoginByName({ ...d, name: f.name, ip });
@@ -122,12 +129,12 @@ async function post(f, { me, list, d, ip, courses, demo }) {
   }
   if (op === 'code') {
     const who = T.findByName(list, f.name);
-    const r = who ? await V.checkLogin({ ...d, email: who.email, code: f.code6 }) : { ok: false, why: 'wrong' };
+    const r = who ? await V.checkLogin({ ...d, email: who.email, code: f.code6, known: true, ip }) : { ok: false, why: 'wrong' };
     if (!r.ok) return html(P.codePage(cap1(f.name) || '?', { why: r.why || 'wrong', demo, next: safeNext(f.next) }), 403);
-    return redirect(safeNext(f.next) || '/equipe', V.sessionCookie(r.session));
+    return redirect(safeNext(f.next) || '/equipe', [V.sessionCookie(r.session), HI]);
   }
   if (op === 'logout') return redirect('/equipe', V.clearCookie());
-  if (!me) return html(P.loginPage(list, { demo }), 401);
+  if (!me) return html(P.loginPage(list, { demo, names }), 401);
 
   const code = V.normalize(f.code);
   const toV = (extra = '') => redirect('/bon/' + code + extra);
@@ -144,8 +151,9 @@ async function post(f, { me, list, d, ip, courses, demo }) {
   if (op === 'use') { const r = await V.useVoucher({ ...d, code, by: me.name }); return toV(r.ok ? '?ok=use' : ''); }
   if (op === 'block') { const r = await V.block({ ...d, code, by: me.name, why: f.why || '' }); return toV(r.ok ? '?ok=block' : ''); }
   if (op === 'book') {
-    const r = await D.book(d, courses, { ...f, code }, me);
     const back = f.back === 'day' || !code;
+    if (String(f.code || '').trim() && !code) return back ? redirect(`/equipe/jour/${encodeURIComponent(f.date || '')}?bad=voucher`) : toV('?bad=voucher');
+    const r = await D.book(d, courses, { ...f, code }, me);
     if (r.ok) return back ? redirect(`/equipe/jour/${f.date}?ok=book`) : toV('?ok=book');
     if (r.why === 'full') {
       const full = { taken: r.taken, places: r.places, date: f.date, people: f.people || 1, name: f.name || '', code: f.code || '', note: f.note || '' };
@@ -159,9 +167,14 @@ async function post(f, { me, list, d, ip, courses, demo }) {
   }
   if (op === 'places') { await D.setPlaces(d, f.date, f.n); return redirect(`/equipe/jour/${f.date}?ok=places`); }
   if (op === 'send') return send(f, me, d, code, demo);
-  if (op === 'member-add' || op === 'member-del') {
+  if (op === 'member-add' || op === 'member-del' || op === 'member-out' || op === 'import') {
     if (!me.admin) return html(P.deskError(me, 'Réservé aux admins.'), 403);
-    const r = op === 'member-add' ? await T.addMember(d.store, d.cfg, { name: f.name, email: f.email, admin: f.admin === '1' }) : await T.removeMember(d.store, d.cfg, f.email);
+    if (op === 'import') {                // Ivana pastes her batch list herself: the codes never pass through anyone else
+      const r = await V.importCodes({ ...d, codes: V.extractCodes(f.codes), value: '1 cours barista Hobby · 175 €', kind: 'course', batch: String(f.batch || '').slice(0, 40), by: me.name });
+      return redirect(`/equipe/equipe?ok=import&added=${r.added.length}&skipped=${r.skipped.length}&nbad=${r.bad.length}`);
+    }
+    const r = op === 'member-add' ? await T.addMember(d.store, d.cfg, { name: f.name, email: f.email, admin: f.admin === '1' }, d.now)
+      : op === 'member-out' ? await T.logoutEverywhere(d.store, d.cfg, f.email, d.now) : await T.removeMember(d.store, d.cfg, f.email);
     return redirect(r.ok ? '/equipe/equipe?ok=1' : '/equipe/equipe?bad=' + r.why);
   }
   return html(P.deskError(me, 'Action inconnue.'), 400);

@@ -35,16 +35,18 @@ export function findByName(list, typed) {
   return list.find((m) => fold(m.name).replace(/@$/, '') === first) || null;
 }
 
-export async function addMember(store, cfg, { name, email, admin = false }) {
+export async function addMember(store, cfg, { name, email, admin = false }, now = Date.now()) {
   name = String(name || '').trim().slice(0, 30);
   email = String(email || '').trim().toLowerCase();
   if (!name || !/^[a-z0-9._-]+@cereallovers\.lu$/.test(email)) return { ok: false, why: 'bad' };
   const list = await roster(store, cfg);
   if (list.some((m) => m.email !== email && fold(m.name) === fold(name))) return { ok: false, why: 'name' };
   const old = list.find((m) => m.email === email);
+  if (old && old.admin && !admin && list.filter((m) => m.admin).length < 2) return { ok: false, why: 'last-admin' };
   const at = old ? old.at : Math.max(-1, ...list.map((m) => m.at ?? 0)) + 1;
   const color = old ? old.color : COLORS[list.length % COLORS.length];
-  await store.hset('team', { [email]: JSON.stringify({ name, admin: Boolean(admin), color, at }) });
+  const since = old ? old.since || 0 : now;            // new or added again: older phones stay out
+  await store.hset('team', { [email]: JSON.stringify({ name, admin: Boolean(admin), color, at, since }) });
   return { ok: true };
 }
 
@@ -55,6 +57,15 @@ export async function removeMember(store, cfg, email) {
   if (!m) return { ok: false, why: 'none' };
   if (m.admin && list.filter((x) => x.admin).length < 2) return { ok: false, why: 'last-admin' };
   await store.hdel('team', email);
+  return { ok: true };
+}
+
+// a lost phone: every session of this person made before now stops working
+export async function logoutEverywhere(store, cfg, email, now) {
+  const m = (await roster(store, cfg)).find((x) => x.email === String(email || '').trim().toLowerCase());
+  if (!m) return { ok: false, why: 'none' };
+  const { email: _e, ...rest } = m;
+  await store.hset('team', { [m.email]: JSON.stringify({ ...rest, since: now }) });
   return { ok: true };
 }
 

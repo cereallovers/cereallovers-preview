@@ -292,6 +292,10 @@
     load().then(function () { redraw(); canvas.classList.add('in'); });
     form.addEventListener('input', redraw);
     form.addEventListener('change', redraw);
+    form.addEventListener('submit', function () {            // one tap = one voucher
+      var go = form.querySelector('.go');
+      setTimeout(function () { go.disabled = true; go.textContent = 'Un instant…'; }, 0);
+    });
   }
 
   // login: the bubbles light up as you type your name
