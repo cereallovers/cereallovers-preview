@@ -19,6 +19,18 @@ export function redisStore(env = process.env) {
     return j.result;
   }
   const k = (key) => prefix + key;
+  // many commands in one round trip (Upstash /pipeline)
+  async function pipe(cmds) {
+    if (!cmds.length) return [];
+    const r = await fetch(url.replace(/\/$/, '') + '/pipeline', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify(cmds.map((c) => c.map(String))),
+    });
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !Array.isArray(j)) throw new Error('redis pipeline: ' + r.status);
+    return j.map((x) => { if (x.error) throw new Error('redis: ' + x.error); return x.result; });
+  }
   const pairs = (arr) => { const o = {}; for (let i = 0; i < (arr || []).length; i += 2) o[arr[i]] = arr[i + 1]; return o; };
 
   return {
@@ -26,6 +38,11 @@ export function redisStore(env = process.env) {
     async hsetnx(key, field, value) { return (await cmd('HSETNX', k(key), field, value)) === 1; },
     async hdel(key, field) { return cmd('HDEL', k(key), field); },
     async hgetall(key) { return pairs(await cmd('HGETALL', k(key))); },
+    async hgetallMany(keys) {
+      const out = [];
+      for (let i = 0; i < keys.length; i += 200) out.push(...(await pipe(keys.slice(i, i + 200).map((x) => ['HGETALL', k(x)]))).map(pairs));
+      return out;
+    },
     async expire(key, seconds) { return cmd('EXPIRE', k(key), seconds); },
     async zadd(key, score, member) { return cmd('ZADD', k(key), score, member); },
     async zrem(key, member) { return cmd('ZREM', k(key), member); },
@@ -50,6 +67,7 @@ export function memoryStore() {
     async hsetnx(key, f, v) { const o = h.get(key) || {}; if (f in o) return false; o[f] = String(v); h.set(key, o); return true; },
     async hdel(key, f) { const o = h.get(key); if (o) delete o[f]; },
     async hgetall(key) { return { ...(h.get(key) || {}) }; },
+    async hgetallMany(keys) { return keys.map((key) => ({ ...(h.get(key) || {}) })); },
     async expire() {},
     async zadd(key, s, m) { const o = z.get(key) || new Map(); o.set(m, Number(s)); z.set(key, o); },
     async zrem(key, m) { z.get(key)?.delete(m); },

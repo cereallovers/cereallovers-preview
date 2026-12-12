@@ -17,16 +17,19 @@ const NAMES = {
   'ivana.thill@cereallovers.lu': 'Ivana',
   'laura.lefevre@cereallovers.lu': 'Laura',
   'jordan.pompey@cereallovers.lu': 'Jordan',
+  'josy@cereallovers.lu': 'Josy',
   'hello@cereallovers.lu': 'hello@',
 };
+// a preview starts with the whole team: its mail all goes to Ivana anyway (team.js guardMail)
+const PREVIEW_TEAM = 'ivana.thill@cereallovers.lu,laura.lefevre@cereallovers.lu,jordan.pompey@cereallovers.lu,josy@cereallovers.lu,hello@cereallovers.lu';
 
 export function settings(env = process.env) {
   const prod = env.VERCEL_ENV === 'production';
   const list = (s) => String(s || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
   return {
     live: prod,
-    // a preview lets in only the test address unless it names its own team
-    team: list(env.VOUCHER_TEAM || (prod ? DEFAULT_TEAM : 'ivana.thill@cereallovers.lu')),
+    // the first team list; after that the list lives in storage (team.js)
+    team: list(env.VOUCHER_TEAM || (prod ? DEFAULT_TEAM : PREVIEW_TEAM)),
     admins: list(env.VOUCHER_ADMINS || 'ivana.thill@cereallovers.lu,hello@cereallovers.lu'),
     secret: env.LEAD_SECRET || '',
     cron: env.CRON_SECRET || '',
@@ -60,7 +63,7 @@ export const jour = (ms) => fmt({ day: 'numeric', month: 'long', year: 'numeric'
 export const court = (ms) => fmt({ day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(Number(ms)));
 export const heure = (ms) => fmt({ hour: '2-digit', minute: '2-digit' }).format(new Date(Number(ms)));
 export const quand = (ms) => jour(ms) + ' à ' + heure(ms);
-function ymd(ms) {
+export function ymd(ms) {
   const p = Object.fromEntries(fmt({ year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(Number(ms))).map((x) => [x.type, x.value]));
   return `${p.year}-${p.month}-${p.day}`;
 }
@@ -77,22 +80,26 @@ const mac = (data, secret) => crypto.createHmac('sha256', secret).update(data).d
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 export const nameOf = (email) => NAMES[email] || email.split('@')[0].replace(/^./, (c) => c.toUpperCase());
 
-export function makeSession(email, cfg, now, days = 400) {
+export function makeSession(email, cfg, now, days = 90) {
   if (!cfg.secret) throw new Error('LEAD_SECRET missing');
   const p = Buffer.from(email).toString('base64url') + '.' + (now + days * DAY);
   return p + '.' + mac('team:' + p, cfg.secret);
 }
-export function readSession(cookieHeader, cfg, now) {
+// list: the team roster from storage (team.js); without it, the settings' list
+export function readSession(cookieHeader, cfg, now, list) {
   if (!cfg.secret) return null;
   const m = String(cookieHeader || '').match(new RegExp('(?:^|;\\s*)' + COOKIE + '=([^;]+)'));
   if (!m) return null;
   const [e, exp, sig] = m[1].split('.');
   if (!e || !exp || !sig || !same(sig, mac('team:' + e + '.' + exp, cfg.secret)) || Number(exp) < now) return null;
   const email = Buffer.from(e, 'base64url').toString();
-  if (!cfg.team.includes(email)) return null;               // taken off the list = out, at once
-  return { email, name: nameOf(email), admin: cfg.admins.includes(email) };
+  const who = list ? list.find((x) => x.email === email) : cfg.team.includes(email) && { email, name: nameOf(email), admin: cfg.admins.includes(email) };
+  if (!who) return null;                                    // taken off the list = out, at once
+  return { email, name: who.name, admin: Boolean(who.admin), color: who.color || '#7eb24f' };
 }
-const cookie = (value, maxAge) => `${COOKIE}=${value}; Path=/bon; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
+const cookie = (value, maxAge) => `${COOKIE}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
+export const sessionCookie = (value) => cookie(value, 90 * 86400);
+export const clearCookie = () => cookie('', 0);
 
 export async function requestLogin({ store, send, cfg, now, email, ip }) {
   email = String(email || '').trim().toLowerCase();
@@ -189,9 +196,7 @@ export async function block({ store, now, code, by, why = '' }) {
 }
 export async function listVouchers(store) {
   const codes = await store.zrange('vouchers');
-  const out = [];
-  for (const c of codes) { const v = await getVoucher(store, c); if (v) out.push(v); }
-  return out;
+  return (await store.hgetallMany(codes.map((c) => 'v:' + c))).filter((v) => v.code);
 }
 
 // ---------- the request handler (api/bon.js calls this) ----------
