@@ -81,5 +81,19 @@
       "destination": "/",
       "permanent": false
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/bon",
+      "destination": "/api/bon?page=home"
+    },
+    {
+      "source": "/bon/equipe",
+      "destination": "/api/bon?page=equipe"
+    },
+    {
+      "source": "/bon/:code",
+      "destination": "/api/bon?code=:code"
+    }
   ]
 }
