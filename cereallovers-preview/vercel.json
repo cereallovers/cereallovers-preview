@@ -33,6 +33,15 @@
           "value": "public, max-age=604800"
         }
       ]
+    },
+    {
+      "source": "/desk/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300"
+        }
+      ]
     }
   ],
   "redirects": [
@@ -94,6 +103,22 @@
     {
       "source": "/bon/:code",
       "destination": "/api/bon?code=:code"
+    },
+    {
+      "source": "/equipe",
+      "destination": "/api/equipe?p="
+    },
+    {
+      "source": "/equipe/:path*",
+      "destination": "/api/equipe?p=:path*"
     }
-  ]
+  ],
+  "functions": {
+    "api/bon.js": {
+      "includeFiles": "courses.json"
+    },
+    "api/equipe.js": {
+      "includeFiles": "courses.json"
+    }
+  }
 }

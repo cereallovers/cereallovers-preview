@@ -5,6 +5,7 @@
 // Everything takes its tools (store, send, clock, settings) as arguments, so it runs the same on
 // Vercel and in the local tests (tools/vouchers/test.mjs).
 import crypto from 'node:crypto';
+import { roster } from './team.js';
 
 export const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';    // no 0/O, 1/I/L
 const CODE_RE = /^CL-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/;
@@ -207,13 +208,19 @@ export async function handle(request, d) {
     const m = url.pathname.match(/^\/bon\/?([^/]*)$/);
     if (m && m[1] === 'equipe') page = 'equipe'; else if (m && m[1]) code = decodeURIComponent(m[1]); else page = 'home';
   }
-  const me = readSession(request.headers.get('cookie'), d.cfg, d.now);
+  const me = readSession(request.headers.get('cookie'), d.cfg, d.now, await roster(d.store, d.cfg));
   const ip = (request.headers.get('x-real-ip') || request.headers.get('x-forwarded-for') || '').split(',')[0].trim();
 
   // the JSON door for scripts (import / list), behind the cron secret
   const auth = request.headers.get('authorization') || '';
   if (d.cfg.cron && same(auth, 'Bearer ' + d.cfg.cron)) return api(request, d, q);
 
+  // the team desk (deskroutes.js) does the team's side: its pages, its buttons, the login
+  if (d.desk) {
+    if (request.method === 'POST') return d.desk(request);
+    if (page === 'equipe') return redirect('/equipe');
+    if (me && code) { const c = normalize(code); if (c) return htmlRes(await d.deskVoucher(me, c, q)); }
+  }
   if (request.method === 'POST') {
     if (!sameOrigin(request, url)) return htmlRes(errorPage('Cette action doit venir de notre site.'), 403);
     const f = new URLSearchParams(await request.text());

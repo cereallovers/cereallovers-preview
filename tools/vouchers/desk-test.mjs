@@ -6,6 +6,7 @@ import { memoryStore } from '../../cereallovers-preview/api/_lib/store.js';
 import * as V from '../../cereallovers-preview/api/_lib/vouchers.js';
 import * as T from '../../cereallovers-preview/api/_lib/team.js';
 import * as D from '../../cereallovers-preview/api/_lib/desk.js';
+import * as R from '../../cereallovers-preview/api/_lib/deskroutes.js';
 
 const T0 = Date.parse('2026-12-12T10:00:00Z');
 let passed = 0;
@@ -234,6 +235,137 @@ await ok('booking: moving a voucher to another Saturday frees the first one; can
   assert.equal((await D.unbook(t.d, id, ME)).ok, true);
   assert.equal((await D.bookingsOn(t.d, '2027-01-09')).taken, 0);
   assert.equal((await V.getVoucher(t.store, v.code)).bookedFor, '');
+});
+
+console.log('team desk: the pages');
+const SITE = 'https://www.cereallovers.lu';
+function wire(t) { t.d.desk = (req) => R.handleDesk(req, t.d); t.d.deskVoucher = (me, code, q) => R.voucherView(t.d, me, code, q); return t; }
+async function hit(t, path, { method = 'GET', form, cookie, origin = SITE } = {}) {
+  const headers = { 'x-real-ip': '1.2.3.4' };
+  if (cookie) headers.cookie = cookie;
+  let body;
+  if (form) { headers['content-type'] = 'application/x-www-form-urlencoded'; body = new URLSearchParams(form).toString(); if (origin) headers.origin = origin; }
+  const req = new Request(SITE + path, { method, headers, body });
+  const r = path.startsWith('/bon') ? await V.handle(req, t.d) : await R.handleDesk(req, t.d);
+  const text = r.status === 303 ? '' : flat(await r.text());
+  return { status: r.status, text, location: r.headers.get('location'), setCookie: r.headers.get('set-cookie'), type: r.headers.get('content-type') };
+}
+async function enter(t, name = 'Laura') {
+  const before = t.sent.length;
+  const a = await hit(t, '/equipe', { method: 'POST', form: { op: 'login', name } });
+  assert.match(a.text, new RegExp('Regarde tes e-mails, ' + name));
+  const code = t.sent.slice(before).pop().subject.replace(/\D/g, '');
+  const r = await hit(t, '/equipe', { method: 'POST', form: { op: 'code', name: name.toLowerCase(), code6: code } });
+  assert.equal(r.status, 303);
+  return r.setCookie.split(';')[0];
+}
+
+await ok('pages: the door asks your name (team bubbles); the code by e-mail lets you in for 90 days', async () => {
+  const t = wire(rig());
+  const door = await hit(t, '/equipe');
+  assert.match(door.text, /Salut ! C’est qui/);
+  for (const n of ['Ivana', 'Laura', 'Jordan']) assert.match(door.text, new RegExp('data-name="' + n + '"'));
+  const before = t.sent.length;
+  await hit(t, '/equipe', { method: 'POST', form: { op: 'login', name: ' laura ' } });
+  const code = t.sent[before].subject.replace(/\D/g, '');
+  const wrong = await hit(t, '/equipe', { method: 'POST', form: { op: 'code', name: 'Laura', code6: code === '000000' ? '111111' : '000000' } });
+  assert.equal(wrong.status, 403);
+  const r = await hit(t, '/equipe', { method: 'POST', form: { op: 'code', name: 'Laura', code6: code, next: '/equipe/calendrier' } });
+  assert.equal(r.location, '/equipe/calendrier');
+  assert.match(r.setCookie, /^cl_team=.+; Path=\/; Max-Age=7776000; HttpOnly; Secure; SameSite=Lax$/);
+  const evil = await hit(t, '/equipe', { method: 'POST', form: { op: 'code', name: 'Laura', code6: code, next: 'https://evil.example' } });
+  assert.notEqual(evil.location, 'https://evil.example');
+  const home = await hit(t, '/equipe', { cookie: r.setCookie.split(';')[0] });
+  assert.match(home.text, /(Bonjour|Bon après-midi|Bonsoir) Laura/);
+  assert.match(home.text, /attendent le paiement/);
+});
+
+await ok('pages: an unknown name gets the very same page as a real one, and no e-mail', async () => {
+  const t = wire(rig());
+  const a = await hit(t, '/equipe', { method: 'POST', form: { op: 'login', name: 'Bob' } });
+  assert.match(a.text, /Regarde tes e-mails, Bob/);
+  assert.equal(t.sent.length, 0);
+});
+
+await ok('pages: generator + list side by side; unpaid → waiting list, paid → the voucher page with its card and QR', async () => {
+  const t = wire(rig());
+  const ck = await enter(t);
+  const page = await hit(t, '/equipe/bons', { cookie: ck });
+  assert.match(page.text, /id="gen"/);
+  assert.match(page.text, /La liste/);
+  const w = await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'create', ...FORM } });
+  assert.equal(w.location, '/equipe/bons?f=waiting&ok=waiting');
+  assert.match((await hit(t, '/equipe/bons?f=waiting', { cookie: ck })).text, /attend le paiement/);
+  const p = await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'create', ...FORM, seen: '1' } });
+  const code = p.location.match(/^\/bon\/(CL-[A-Z0-9-]+)\?ok=new$/)[1];
+  const v = await hit(t, '/bon/' + code + '?ok=new', { cookie: ck });
+  assert.match(v.text, /Bon créé/);
+  const card = JSON.parse(v.text.match(/<script type="application\/json" id="card-data">(.*?)<\/script>/)[1]);
+  assert.equal(card.code, code);
+  assert.equal(card.to, 'Marie');
+  assert.ok(card.qr.length >= 21 && card.qr.every((row) => /^[01]+$/.test(row) && row.length === card.qr.length));
+  const bad = await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'create', ...FORM, to: '', from: '' } });
+  assert.equal(bad.status, 400);
+  assert.match(bad.text, /au moins un nom/);
+  const pub = await hit(t, '/bon/' + code);
+  assert.match(pub.text, /valable/);
+  assert.doesNotMatch(pub.text, /Tom/, 'the public page never shows who gave it');
+});
+
+await ok('pages: send mails the card (PNG + PDF) from bons@, reply-to the team member; refused without the picture', async () => {
+  const t = wire(rig());
+  const ck = await enter(t);
+  const code = (await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'create', ...FORM, seen: '1' } })).location.split('/')[2].split('?')[0];
+  const img = Buffer.alloc(300, 7).toString('base64');
+  const before = t.sent.length;
+  const r = await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'send', code, to: 'tom@example.com', lang: 'fr', png: img, pdf: img } });
+  assert.equal(r.status, 200);
+  assert.match(r.text, /"ok":true/);
+  const m = t.sent[before];
+  assert.deepEqual([m.to, m.replyTo, m.from, m.subject], ['tom@example.com', 'laura.lefevre@cereallovers.lu', 'Cereal Lovers <bons@cereallovers.lu>', 'Votre bon cadeau Cereal Lovers']);
+  assert.deepEqual(m.attachments.map((a) => a.filename), [`bon-cereal-lovers-${code}.png`, `bon-cereal-lovers-${code}.pdf`]);
+  assert.match(m.text, new RegExp('Votre code : ' + code));
+  assert.equal((await V.getVoucher(t.store, code)).sentTo, 'tom@example.com');
+  const no = await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'send', code, to: 'tom@example.com', png: '', pdf: '' } });
+  assert.equal(no.status, 400);
+});
+
+await ok('pages: use (once) from the voucher page; booking a full Saturday asks first; calendar shows every course date', async () => {
+  const t = wire(rig());
+  const ck = await enter(t);
+  const code = (await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'create', ...FORM, seen: '1' } })).location.split('/')[2].split('?')[0];
+  const cal = await hit(t, '/equipe/calendrier', { cookie: ck });
+  const hob = R.loadCourses().sessions.filter((s) => s.course === 'hobby' && s.start >= '2026-12-12').length;
+  assert.equal((cal.text.match(/class="hobby[^"]*" href="\/equipe\/jour\//g) || []).length, hob);
+  assert.match(cal.text, /Pro<\/small>/);
+  await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'places', date: '2027-01-09', n: '1' } });
+  const b1 = await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'book', code, date: '2027-01-09', name: 'Marie', people: '1' } });
+  assert.equal(b1.location, `/bon/${code}?ok=book`);
+  const full = await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'book', back: 'day', date: '2027-01-09', name: 'Anna', people: '1' } });
+  assert.equal(full.status, 409);
+  assert.match(full.text, /complet \(1\/1\)/);
+  const forced = await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'book', back: 'day', sure: '1', date: '2027-01-09', name: 'Anna', people: '1' } });
+  assert.equal(forced.location, '/equipe/jour/2027-01-09?ok=book');
+  const day = await hit(t, '/equipe/jour/2027-01-09', { cookie: ck });
+  assert.match(day.text, /Marie/); assert.match(day.text, /Anna/); assert.match(day.text, /2\/1/);
+  const u = await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'use', code } });
+  assert.equal(u.location, `/bon/${code}?ok=use`);
+  assert.match((await hit(t, '/bon/' + code + '?ok=use', { cookie: ck })).text, /déjà utilisé/);
+  assert.match((await hit(t, '/bon/' + code)).text, /utilisé/);
+});
+
+await ok('pages: admins only for the team page; other sites cannot press buttons; /bon/equipe moved to /equipe', async () => {
+  const t = wire(rig());
+  const ck = await enter(t);
+  assert.equal((await hit(t, '/equipe/equipe', { cookie: ck })).status, 403);
+  const iv = await enter(t, 'Ivana');
+  assert.match((await hit(t, '/equipe/equipe', { cookie: iv })).text, /Ajouter quelqu’un/);
+  const add = await hit(t, '/equipe', { method: 'POST', cookie: iv, form: { op: 'member-add', name: 'Josy', email: 'josy@cereallovers.lu' } });
+  assert.equal(add.location, '/equipe/equipe?ok=1');
+  assert.ok((await T.roster(t.store, t.cfg)).some((m) => m.name === 'Josy'));
+  const x = await hit(t, '/equipe', { method: 'POST', cookie: ck, origin: 'https://evil.example', form: { op: 'create', ...FORM, seen: '1' } });
+  assert.equal(x.status, 403);
+  assert.equal((await hit(t, '/bon/equipe')).location, '/equipe');
 });
 
 console.log(`\n${passed} passed`);

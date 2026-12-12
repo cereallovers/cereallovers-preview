@@ -14,7 +14,9 @@ export function resendMailer(env = process.env, store) {
       subject: msg.subject,
       html: msg.html,
       text: msg.text,
+      attachments: msg.attachments,            // [{ filename, content (base64) }]
     };
+    if (!out.attachments) delete out.attachments;
     if (!out.cc.length) delete out.cc;
     if (!out.reply_to.length) delete out.reply_to;
     if (!key) {

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { memoryStore } from '../../cereallovers-preview/api/_lib/store.js';
 import * as V from '../../cereallovers-preview/api/_lib/vouchers.js';
+import { guardMail } from '../../cereallovers-preview/api/_lib/team.js';
 
 const SITE = 'https://www.cereallovers.lu';
 const T0 = Date.parse('2026-12-12T10:00:00Z');
@@ -49,9 +50,9 @@ await ok('codes: normalized from what people type, never with 0/O/1/I/L', async 
   assert.ok(seen.size > 1990);
 });
 
-await ok('settings: a preview lets in only ivana.thill@; production the four team addresses', async () => {
+await ok('settings: a preview starts with the whole team (its mail all goes to Ivana); production the four team addresses', async () => {
   const p = V.settings({ VERCEL_ENV: 'preview', LEAD_SECRET: 's' });
-  assert.deepEqual(p.team, ['ivana.thill@cereallovers.lu']);
+  assert.deepEqual(p.team, ['ivana.thill@cereallovers.lu', 'laura.lefevre@cereallovers.lu', 'jordan.pompey@cereallovers.lu', 'josy@cereallovers.lu', 'hello@cereallovers.lu']);
   const l = V.settings({ VERCEL_ENV: 'production', LEAD_SECRET: 's' });
   assert.ok(l.team.includes('laura.lefevre@cereallovers.lu') && l.team.includes('jordan.pompey@cereallovers.lu') && l.team.includes('hello@cereallovers.lu'));
   assert.deepEqual(l.admins, ['ivana.thill@cereallovers.lu', 'hello@cereallovers.lu']);
@@ -78,7 +79,7 @@ await ok('team login: code by email, wrong code refused, right code sets the pho
   assert.equal(bad.status, 403); assert.match(bad.text, /pas le bon code/);
   const good = await call(t.d, '/api/bon?page=equipe', { method: 'POST', form: { op: 'code', email: 'laura.lefevre@cereallovers.lu', code6: code.slice(0, 3) + ' ' + code.slice(3), next: 'CL-2KMA-2ZGH' } });
   assert.equal(good.status, 303); assert.equal(good.location, '/bon/CL-2KMA-2ZGH');
-  assert.match(good.setCookie, /^cl_team=.+; Path=\/bon; Max-Age=34560000; HttpOnly; Secure; SameSite=Lax$/);
+  assert.match(good.setCookie, /^cl_team=.+; Path=\/; Max-Age=34560000; HttpOnly; Secure; SameSite=Lax$/);
   const again = await call(t.d, '/api/bon?page=equipe', { method: 'POST', form: { op: 'code', email: 'laura.lefevre@cereallovers.lu', code6: code } });
   assert.equal(again.status, 403, 'a code works once');
   const page = await call(t.d, '/api/bon?page=equipe', { cookie: good.setCookie.split(';')[0] });
@@ -92,8 +93,9 @@ await ok('team login: strangers get the same page and no email; 5 wrong tries en
   assert.match(r.text, /Si <b>someone@gmail.com<\/b> fait partie de l’équipe/);
   assert.equal(t.sent.length, 0);
   const p = rig({ VERCEL_ENV: 'preview' });
+  p.d.send = guardMail(p.d.send, p.cfg);                      // as api/bon.js wires it
   await call(p.d, '/api/bon?page=equipe', { method: 'POST', form: { op: 'login', email: 'laura.lefevre@cereallovers.lu' } });
-  assert.equal(p.sent.length, 0, 'never Laura from a preview');
+  assert.deepEqual(p.sent.map((m) => m.to), ['ivana.thill@cereallovers.lu'], 'never Laura from a preview: it lands at Ivana');
   await call(t.d, '/api/bon?page=equipe', { method: 'POST', form: { op: 'login', email: 'jordan.pompey@cereallovers.lu' } });
   const code = t.sent[0].subject.replace(/\D/g, '');
   for (let i = 0; i < 5; i++) await call(t.d, '/api/bon?page=equipe', { method: 'POST', form: { op: 'code', email: 'jordan.pompey@cereallovers.lu', code6: '999999' === code ? '888888' : '999999' } });
@@ -116,7 +118,7 @@ await ok('the phone cookie: forged or for someone taken off the list = not team'
   assert.equal(V.readSession(forged, t.cfg, T0), null);
   assert.equal(V.readSession(ck, t.cfg, T0).name, 'Ivana');
   assert.equal(V.readSession(ck, { ...t.cfg, team: ['laura.lefevre@cereallovers.lu'] }, T0), null);
-  assert.equal(V.readSession(ck, t.cfg, T0 + 401 * 864e5), null, 'runs out after 400 days');
+  assert.equal(V.readSession(ck, t.cfg, T0 + 91 * 864e5), null, 'runs out after 90 days');
 });
 
 await ok('import (admin only), then a stranger scanning an unsold code learns nothing', async () => {
