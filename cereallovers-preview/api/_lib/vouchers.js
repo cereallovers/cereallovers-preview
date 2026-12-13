@@ -7,6 +7,7 @@
 import crypto from 'node:crypto';
 
 export const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';    // no 0/O, 1/I/L
+import { reserveGet, reservePost, bookedRow, teamSaturdays, samedi } from './booking.js';
 const CODE_RE = /^CL-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/;
 const DAY = 864e5, MIN = 6e4;
 const COOKIE = 'cl_team';
@@ -60,7 +61,7 @@ export const jour = (ms) => fmt({ day: 'numeric', month: 'long', year: 'numeric'
 export const court = (ms) => fmt({ day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(Number(ms)));
 export const heure = (ms) => fmt({ hour: '2-digit', minute: '2-digit' }).format(new Date(Number(ms)));
 export const quand = (ms) => jour(ms) + ' à ' + heure(ms);
-function ymd(ms) {
+export function ymd(ms) {
   const p = Object.fromEntries(fmt({ year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(Number(ms))).map((x) => [x.type, x.value]));
   return `${p.year}-${p.month}-${p.day}`;
 }
@@ -143,6 +144,7 @@ export function state(v, now) {
   if (v.status === 'valid') return v.validUntil && Number(v.validUntil) < now ? 'expired' : 'valid';
   return 'unsold';
 }
+export async function logOp(store, now, who, op, code, extra = '') { return log(store, now, who, op, code, extra); }
 async function log(store, now, who, op, code, extra = '') {
   await store.lpush('vlog', JSON.stringify({ at: now, who, op, code, extra }));
 }
@@ -208,6 +210,8 @@ export async function listVouchers(store) {
 export async function handle(request, d) {
   const url = new URL(request.url), q = url.searchParams;
   let code = q.get('code') || '', page = q.get('page') || '';
+  if (!page && /^\/reserver\/?$/.test(url.pathname)) page = 'reserver';
+  if (page === 'reserver') code = '';
   if (!code && !page) {
     const m = url.pathname.match(/^\/bon\/?([^/]*)$/);
     if (m && m[1] === 'equipe') page = 'equipe'; else if (m && m[1]) code = decodeURIComponent(m[1]); else page = 'home';
@@ -222,9 +226,11 @@ export async function handle(request, d) {
   if (request.method === 'POST') {
     if (!sameOrigin(request, url)) return htmlRes(errorPage('Cette action doit venir de notre site.'), 403);
     const f = new URLSearchParams(await request.text());
+    if (f.get('op') === 'reserve') return reservePost(f, d, ip);   // the person who received the voucher books a Saturday
     return post(f, me, d, ip);
   }
 
+  if (page === 'reserver') return reserveGet(q, d, ip);
   // a code typed in a box: go to its page
   if (page && q.get('code')) {
     const c = normalize(q.get('code'));
@@ -310,8 +316,10 @@ function sameOrigin(request, url) {
   let h; try { h = new URL(o).host; } catch { return false; }
   return [request.headers.get('x-forwarded-host'), request.headers.get('host'), url.host].filter(Boolean).includes(h);
 }
-const htmlRes = (body, status = 200, extra = {}) =>
-  new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer', ...extra } });
+// same-origin, not no-referrer: with no-referrer browsers send every form as origin "null" and sameOrigin() refuses it;
+// same-origin still keeps the code in the address away from other sites
+export const htmlRes = (body, status = 200, extra = {}) =>
+  new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'same-origin', ...extra } });
 const jsonRes = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 function redirect(to, setCookie) {
@@ -353,14 +361,14 @@ th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#666}td a{
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 18px}.stats div{border:2px solid #000;border-radius:12px;padding:8px;text-align:center;font-size:12px}.stats b{display:block;font-size:24px}
 h2{font-size:15px;letter-spacing:.06em;text-transform:uppercase;margin:28px 0 6px}details{margin-top:10px}summary{cursor:pointer;font-weight:600}`;
 
-function shell(title, body, head = 'vérifier un bon') {
+export function shell(title, body, head = 'vérifier un bon') {
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>${esc(title)} · Cereal Lovers</title>
 <link rel="icon" href="/img/favicon.svg"><style>${CSS}</style></head>
 <body><main><div class="top"><a href="https://www.cereallovers.lu/"><img src="/el/logo.svg" alt="Cereal Lovers"></a><span>${esc(head)}</span></div>${nb(body)}</main></body></html>`;
 }
-const big = (cls, icon, text) => `<div class="big ${cls}"><i>${icon}</i><b>${esc(text)}</b></div>`;
-const row = (k, v) => `<div class="row"><span>${esc(k)}</span><span>${esc(v)}</span></div>`;
+export const big = (cls, icon, text) => `<div class="big ${cls}"><i>${icon}</i><b>${esc(text)}</b></div>`;
+export const row = (k, v) => `<div class="row"><span>${esc(k)}</span><span>${esc(v)}</span></div>`;
 const teamLink = (c) => `<p class="small">Vous faites partie de l’équipe ? <a href="/bon/equipe?next=${esc(c)}">Connexion équipe</a></p>`;
 const STATE_FR = { unsold: 'pas encore vendu', valid: 'valable', used: 'utilisé', blocked: 'bloqué', expired: 'expiré' };
 
@@ -368,8 +376,10 @@ export function publicVoucherPage(v, c, now) {
   const st = state(v, now);
   let body;
   if (st === 'valid') body = `${big('ok', '✓', 'Ce bon est valable.')}<div class="code">${esc(c)}</div>
-${row('Ce qu’il offre', v.value)}${row('Valable jusqu’au', jour(v.validUntil))}
-<p class="soft">Pour un cours : réservez votre samedi sur <a href="https://www.cereallovers.lu/">cereallovers.lu</a> avec ce code. Le jour venu, nous le scannons : il est alors utilisé. Gardez-le pour vous, comme de l’argent.</p>`;
+${row('Ce qu’il offre', v.value)}${row('Valable jusqu’au', jour(v.validUntil))}${v.bookedFor ? row('Réservé', samedi(v.bookedFor)) : ''}
+${v.bookedFor ? '<p class="soft">Votre samedi est réservé. Le jour venu, apportez ce bon : nous le scannons sur place, il est alors utilisé.</p>'
+    : v.kind === 'amount' ? '<p class="soft">Il s’utilise au comptoir, 11C Place du Théâtre. Gardez-le pour vous, comme de l’argent.</p>'
+    : `<a class="btn" href="/reserver?code=${esc(c)}">Réserver mon samedi</a><p class="soft">Choisissez votre samedi en ligne avec ce bon. Le jour venu, nous le scannons : il est alors utilisé. Gardez-le pour vous, comme de l’argent.</p>`}`;
   else if (st === 'used') body = `${big('no', '✕', 'Ce bon a déjà été utilisé.')}<div class="code strike">${esc(c)}</div>${row('Utilisé le', jour(v.usedAt))}
 <p class="soft">Il ne peut plus servir. Une question ? Demandez-nous au comptoir, 11C Place du Théâtre.</p>`;
   else if (st === 'blocked') body = `${big('no', '✕', 'Ce bon a été bloqué.')}<div class="code strike">${esc(c)}</div>
@@ -392,7 +402,7 @@ export function teamVoucherPage(v, c, me, now, q = new URLSearchParams()) {
   const ok = q.get('ok'), bad = q.get('bad');
   const head = `vérifier · ${me.name}`;
   const rows = row('Ce qu’il offre', v.value) + (v.from ? row('Offert par', v.from) : '') +
-    (v.soldAt ? row('Payé le', jour(v.soldAt)) : '') + (v.validUntil ? row('Valable jusqu’au', jour(v.validUntil)) : '');
+    (v.soldAt ? row('Payé le', jour(v.soldAt)) : '') + (v.validUntil ? row('Valable jusqu’au', jour(v.validUntil)) : '') + bookedRow(v);
   const form = (op, label, cls = '', inner = '') => `<form method="post" action="/bon/${esc(c)}"><input type="hidden" name="op" value="${op}"><input type="hidden" name="code" value="${esc(c)}">${inner}<button class="${cls}">${esc(label)}</button></form>`;
   const blockLink = `<details><summary>Perdu, volé, ou une erreur ?</summary>${form('block', 'Bloquer ce bon', 'light')}</details>`;
   let body;
@@ -470,7 +480,7 @@ export async function teamPage(me, d, q) {
     return `<a class="item" href="/bon/${esc(v.code)}"><span class="l1"><b>${esc(v.code)}</b><span class="chip ${st}">${esc(STATE_FR[st])}</span></span>${line2 ? `<span class="l2">${esc(line2)}</span>` : ''}</a>`;
   }).join('');
   const logs = (await d.store.lrange('vlog', 15)).map((s) => { try { return JSON.parse(s); } catch { return null; } }).filter(Boolean)
-    .map((l) => `<li>${esc(court(l.at) + ' ' + heure(l.at))} · ${esc(l.who || 'script')} · ${esc({ use: 'utilisé', activate: 'activé', block: 'bloqué', import: 'ajouté' }[l.op] || l.op)} ${esc(l.code || l.extra)}</li>`).join('');
+    .map((l) => `<li>${esc(court(l.at) + ' ' + heure(l.at))} · ${esc(l.who || 'script')} · ${esc({ use: 'utilisé', activate: 'activé', block: 'bloqué', import: 'ajouté', book: 'réservé' }[l.op] || l.op)} ${esc(l.code || l.extra)}</li>`).join('');
   const admin = me.admin ? `<h2>Ajouter des codes</h2>
 <details><summary>Créer de nouveaux codes</summary><form method="post" action="/bon/equipe"><input type="hidden" name="op" value="generate">
 <label>Combien<input type="number" name="n" min="1" max="50" value="10"></label><label>Ce qu’ils offrent<input name="value" value="1 cours barista Hobby · 175 €"></label>
@@ -483,6 +493,7 @@ export async function teamPage(me, d, q) {
 <form method="get" action="/bon/equipe"><input name="code" placeholder="CL-XXXX-XXXX" autocapitalize="characters" autocomplete="off" required><button>Vérifier</button></form>
 <h2>Les bons</h2><div class="stats"><div><b>${by('valid')}</b>valables</div><div><b>${by('used')}</b>utilisés</div><div><b>${by('unsold')}</b>pas vendus</div><div><b>${by('blocked') + by('expired')}</b>bloqués / expirés</div></div>
 ${all.length ? `<div class="list">${rows}</div>` : '<p class="soft">Aucun bon pour l’instant.</p>'}
+${await teamSaturdays(d)}
 ${logs ? `<h2>Dernières actions</h2><ul class="log">${logs}</ul>` : ''}
 ${admin}
 <form method="post" action="/bon/equipe"><input type="hidden" name="op" value="logout"><button class="light">Me déconnecter de ce téléphone</button></form>`, 'équipe · ' + me.name);

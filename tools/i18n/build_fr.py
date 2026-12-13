@@ -24,6 +24,7 @@ SWITCH = re.compile(r'\n?\s*<nav class="lang"[^\n]*</nav>')
 FR = [
   # head + header
   ('<html lang="en">', '<html lang="fr">'),
+  ('already have a voucher? book your Saturday &#8594;', 'vous avez déjà un bon ? réservez votre samedi &#8594;'),
   ('content="Cereal Lovers, Place du Théâtre, Luxembourg: breakfast all day, specialty coffee, our own granola and the Coffee Lovers Barista Academy."', 'content="Cereal Lovers, Place du Théâtre, Luxembourg : petit-déjeuner toute la journée, café de spécialité, notre granola et la Coffee Lovers Barista Academy."'),
   ('you are here: courses', 'vous êtes ici : les cours'),
   ('<span class="w">Courses</span>', '<span class="w">Cours</span>'),

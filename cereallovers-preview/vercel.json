@@ -84,6 +84,10 @@
   ],
   "rewrites": [
     {
+      "source": "/reserver",
+      "destination": "/api/bon?page=reserver"
+    },
+    {
       "source": "/bon",
       "destination": "/api/bon?page=home"
     },
