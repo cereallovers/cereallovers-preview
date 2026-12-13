@@ -7,6 +7,7 @@ import * as V from '../../cereallovers-preview/api/_lib/vouchers.js';
 import * as T from '../../cereallovers-preview/api/_lib/team.js';
 import * as D from '../../cereallovers-preview/api/_lib/desk.js';
 import * as R from '../../cereallovers-preview/api/_lib/deskroutes.js';
+import * as P from '../../cereallovers-preview/api/_lib/deskpages.js';
 import { readFileSync } from 'node:fs';
 
 const T0 = Date.parse('2026-12-12T10:00:00Z');
@@ -105,7 +106,7 @@ await ok('session: 90 days, the whole site path; taken off the roster = out at o
 
 console.log('team desk: vouchers');
 const ME = { email: 'laura.lefevre@cereallovers.lu', name: 'Laura', admin: false };
-const FORM = { offer: 'hobby', theme: 'latte', from: 'Tom', to: 'Marie', message: 'pour ton premier cœur', lang: 'fr', pay: 'wero', paidOn: '2026-12-12', payName: 'Tom Muller', email: 'tom@example.com' };
+const FORM = { offer: 'hobby', theme: 'latte', from: 'Tom', to: 'Marie', message: 'pour ton premier cœur', lang: 'fr', pay: 'virement', paidOn: '2026-12-12', payName: 'Tom Muller', email: 'tom@example.com' };
 async function stock(t, codes) { await V.importCodes({ ...t.d, codes, value: '1 cours barista Hobby · 175 €', kind: 'course', batch: 'T', by: 'test' }); }
 
 await ok('generator: without "payment seen" it is only a waiting order, with no code at all', async () => {
@@ -138,13 +139,21 @@ await ok('generator: payment seen + Hobby takes the oldest stock code first, the
   assert.notEqual(m.voucher.code, c.voucher.code);
 });
 
-await ok('generator: valid until = one year after the payment date, end of that day', async () => {
+await ok('generator: valid until = 3 months after the payment date, end of that day', async () => {
   const t = rig();
   const r = await D.createOrder(t.d, { ...FORM, paidOn: '2026-12-10', seen: '1' }, ME);
-  assert.equal(Number(r.voucher.validUntil), Date.parse('2027-12-10T23:59:59+01:00'));
-  t.d.now = Date.parse('2028-03-01T10:00:00Z');
-  const leap = await D.createOrder(t.d, { ...FORM, paidOn: '2028-02-29', seen: '1' }, ME);
-  assert.equal(Number(leap.voucher.validUntil), Date.parse('2029-02-28T23:59:59+01:00'));
+  assert.equal(Number(r.voucher.validUntil), Date.parse('2027-03-10T23:59:59+01:00'));
+  const eom = await D.createOrder(t.d, { ...FORM, paidOn: '2026-11-30', seen: '1' }, ME);
+  assert.equal(Number(eom.voucher.validUntil), Date.parse('2027-02-28T23:59:59+01:00'), '30 Nov -> 28 Feb, not 2 Mar');
+});
+
+await ok('payment: no Wero; only at the counter or by bank transfer', async () => {
+  assert.deepEqual(Object.keys(D.PAYS), ['comptoir', 'virement']);
+  const t = rig();
+  const r = await D.createOrder(t.d, { ...FORM, pay: 'wero', seen: '1' }, ME);
+  assert.equal(r.voucher.pay, 'comptoir', 'an old form value falls back to the counter');
+  assert.ok(!/wero/i.test(P.deskPage(ME, { rows: [], counts: {}, now: T0 })), 'the generator never offers Wero');
+  assert.ok(!/wero/i.test(P.orderPage(ME, { o: { id: 'OX', status: 'waiting', offer: 'hobby', from: 'Tom', to: 'Marie', pay: '', createdAt: T0, createdBy: 'Ivana' }, now: T0 })), 'nor the waiting order');
 });
 
 await ok('generator: two people take the last stock code at the same moment → two different codes', async () => {

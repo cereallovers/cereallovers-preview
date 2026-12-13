@@ -26,7 +26,7 @@ d.deskVoucher = (me, code, q) => voucherView(d, me, code, q);
 async function seed() {
   const by = { name: 'Laura', email: 'laura.lefevre@cereallovers.lu' };
   await V.importCodes({ ...d, codes: ['CL-TEST-2222', 'CL-TEST-3333', 'CL-TEST-4444', 'CL-TEST-5555', 'CL-TEST-6666'].map((c) => c.replace('TEST', 'T3ST')), value: '1 cours barista Hobby · 175 €', kind: 'course', batch: 'test', by: 'test' });
-  const mk = (f, who = by) => D.createOrder(d, { lang: 'fr', pay: 'wero', paidOn: new Date(d.now - 2 * 864e5).toISOString().slice(0, 10), seen: '1', ...f }, who);
+  const mk = (f, who = by) => D.createOrder(d, { lang: 'fr', pay: 'virement', paidOn: new Date(d.now - 2 * 864e5).toISOString().slice(0, 10), seen: '1', ...f }, who);
   const a = await mk({ offer: 'hobby', theme: 'latte', to: 'Marie', from: 'Tom', message: 'pour ton premier cœur en latte art.\njoyeux Noël ! T.', email: 'tom@example.com', payName: 'T. Muller' });
   await mk({ offer: 'montant', amount: '50', to: 'Sophie', from: 'Julien', message: 'pour tes cafés du samedi matin', pay: 'comptoir' }, { name: 'Jordan', email: 'jordan.pompey@cereallovers.lu' });
   const c = await mk({ offer: 'hobby', theme: 'espresso', to: 'Paul', from: 'Anne', lang: 'en', message: 'happy birthday, barista!' });

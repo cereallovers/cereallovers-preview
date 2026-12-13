@@ -121,7 +121,7 @@ ${f.code ? `<input type="hidden" name="code" value="${esc(f.code)}"><p class="fl
 <div class="grid2"><label class="field"><span>Date du paiement</span><input type="date" name="paidOn" max="${today}" value="${esc(f.paidOn || today)}"></label>
 <label class="field"><span>Nom sur le paiement</span><input name="payName" maxlength="80" value="${esc(f.payName || '')}" placeholder="T. Muller"></label></div>
 <label class="field"><span>E-mail du client (pour lui envoyer le bon)</span><input type="email" name="email" maxlength="120" value="${esc(f.email || '')}" placeholder="tom@exemple.lu"></label>
-<label class="check"><input type="checkbox" name="seen" value="1"${f.seen === '1' ? ' checked' : ''}> J’ai vu le paiement arriver (comptoir, Wero ou compte)</label>
+<label class="check"><input type="checkbox" name="seen" value="1"${f.seen === '1' ? ' checked' : ''}> J’ai vu le paiement arriver (au comptoir, ou sur le compte en banque)</label>
 <button class="btn wide go">Créer le bon ✨</button>
 <p class="soft small">Sans la case cochée, on garde la commande « en attente » : pas de code tant que l’argent n’est pas là.</p></form>`;
 }

@@ -68,7 +68,16 @@ export function ymd(ms) {
   const p = Object.fromEntries(fmt({ year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(Number(ms))).map((x) => [x.type, x.value]));
   return `${p.year}-${p.month}-${p.day}`;
 }
-export function inAYear(now) { const [y, m, d] = ymd(now).split('-'); return `${Number(y) + 1}-${m}-${d}`; }
+// a voucher is valid 3 months (Raoul, 13 Dec 2026); change this one number to change it everywhere
+export const VALID_MONTHS = 3;
+// 'YYYY-MM-DD' + n months; a day the month lacks becomes its last day (30 Nov + 3 = 28 Feb)
+export function plusMonths(s, n) {
+  const [y, m, d] = String(s).split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1 + n, 1));
+  const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
+}
+export const validTo = (now) => plusMonths(ymd(now), VALID_MONTHS);
 // 'YYYY-MM-DD' -> the end of that day in Luxembourg (winter time is close enough for a voucher)
 export function endOfDay(s) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s))) return 0;
@@ -175,7 +184,7 @@ export async function activate({ store, now, code, from, until, by }) {
   const v = await getVoucher(store, code);
   const st = state(v, now);
   if (st !== 'unsold') return { ok: false, why: st, v };
-  const end = endOfDay(until) || endOfDay(inAYear(now));
+  const end = endOfDay(until) || endOfDay(validTo(now));
   if (end < now) return { ok: false, why: 'date', v };
   if (!(await store.hsetnx('v:' + code, 'activatedAt', now))) return { ok: false, why: 'valid', v: await getVoucher(store, code) };
   await store.hset('v:' + code, { status: 'valid', from: String(from || '').trim().slice(0, 80), soldAt: now, validUntil: end, activatedBy: by });
@@ -416,7 +425,7 @@ ${form('use', 'Utiliser ce bon')}${blockLink}`;
   else body = `${big('wait', '…', 'PAS ENCORE ACTIVÉ')}<div class="code">${esc(c)}</div>${row('Ce qu’il offre', v.value)}
 <p class="soft">Ce code n’est pas encore vendu. Quand le paiement est arrivé, active-le : il devient valable.</p>${bad === 'date' ? '<div class="flash">Cette date est déjà passée.</div>' : ''}
 ${form('activate', 'Paiement reçu : activer', '', `<label>Offert par (nom de la personne qui a payé)<input name="from" required maxlength="80" placeholder="ex. Georgiana Buturoiu"></label>
-<label>Valable jusqu’au (comme sur le bon)<input type="date" name="until" value="${inAYear(now)}"></label>`)}${blockLink}`;
+<label>Valable jusqu’au (comme sur le bon)<input type="date" name="until" value="${validTo(now)}"></label>`)}${blockLink}`;
   return shell('Bon ' + c, body + `<a class="btn light" href="/bon/equipe">Tous les bons</a>`, head);
 }
 

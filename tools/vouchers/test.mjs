@@ -156,6 +156,19 @@ await ok('activate once paid: valid until the printed date; the public page neve
   assert.equal(past.location, '/bon/CL-F4KE-4C5D?bad=date');
 });
 
+await ok('activate with no printed date: valid 3 months; the form suggests the date 3 months on', async () => {
+  const t = rig();
+  const ivana = await login(t);
+  await V.importCodes({ store: t.store, now: T0, codes: ['CL-F4KE-6E7F'], value: '1 cours barista Hobby · 175 €' });
+  const form = await call(t.d, '/bon/CL-F4KE-6E7F', { cookie: ivana });
+  assert.match(form.text, /name="until" value="2027-03-12"/);
+  const r = await V.activate({ store: t.store, now: T0, code: 'CL-F4KE-6E7F', from: 'A', by: 'Ivana' });
+  assert.equal(r.ok, true);
+  assert.equal(Number((await V.getVoucher(t.store, 'CL-F4KE-6E7F')).validUntil), Date.parse('2027-03-12T23:59:59+01:00'));
+  assert.equal(V.plusMonths('2026-11-30', 3), '2027-02-28');
+  assert.equal(V.plusMonths('2027-11-30', 3), '2028-02-29');
+});
+
 await ok('use: asks "sure?", then once and for good; scanning again is red, for everyone', async () => {
   const t = rig();
   const laura = await login(t, 'laura.lefevre@cereallovers.lu');

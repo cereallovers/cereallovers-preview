@@ -4,7 +4,7 @@
 // o:<id> / zset "orders" (waiting for payment, no code yet), b:<id> / zset bk:<date> (bookings),
 // hash "places" (date -> number of places).
 import crypto from 'node:crypto';
-import { getVoucher, listVouchers, newCode, normalize, state, endOfDay, ymd } from './vouchers.js';
+import { getVoucher, listVouchers, newCode, normalize, state, endOfDay, ymd, plusMonths, VALID_MONTHS } from './vouchers.js';
 import { fold } from './team.js';
 
 export const DEFAULT_PLACES = 8;
@@ -14,7 +14,7 @@ export const OFFERS = {
   autre: { fr: 'Autre (à écrire)', en: 'Other (free text)' },
 };
 export const THEMES = { latte: 'latte art', espresso: 'espresso', choix: '' };
-export const PAYS = { comptoir: 'au comptoir', wero: 'Wero', virement: 'virement' };
+export const PAYS = { comptoir: 'au comptoir', virement: 'virement' };   // no Wero (Raoul, 13 Dec 2026)
 const cap = (s, n) => String(s ?? '').trim().slice(0, n);
 const id6 = (p) => p + Array.from({ length: 6 }, () => '23456789ABCDEFGHJKMNPQRSTUVWXYZ'[crypto.randomInt(31)]).join('');
 
@@ -23,12 +23,6 @@ export function valueText(o, lang = 'fr') {
   if (o.offer === 'montant') return `${Number(o.amount)} €`;
   return cap(o.other, 60);
 }
-// 'YYYY-MM-DD' + one year (29 Feb -> 28 Feb)
-export function plusYear(s) {
-  const [y, m, d] = s.split('-').map(Number);
-  return `${y + 1}-${String(m).padStart(2, '0')}-${String(m === 2 && d === 29 ? 28 : d).padStart(2, '0')}`;
-}
-
 // the form, cleaned; { why } when it makes no sense
 function clean(f, now) {
   const offer = String(f.offer || '');
@@ -78,7 +72,7 @@ async function issue(d, o, p, me, orderId = '', printed = '') {
   await d.store.hset('v:' + code, {
     code, status: 'valid', offer: o.offer, theme: o.theme, value: valueText(o, o.lang), from: o.from, to: o.to,
     message: o.message, lang: o.lang, email: o.email, pay: p.pay, paidOn: p.paidOn, payName: p.payName,
-    soldAt: d.now, soldBy: me.name, activatedBy: me.name, validUntil: endOfDay(plusYear(p.paidOn)), orderId,
+    soldAt: d.now, soldBy: me.name, activatedBy: me.name, validUntil: endOfDay(plusMonths(p.paidOn, VALID_MONTHS)), orderId,
   });
   await d.store.hsetnx('v:' + code, 'activatedAt', d.now);
   await log(d, me.name, 'sell', code, valueText(o, 'fr'));
