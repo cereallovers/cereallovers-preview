@@ -139,10 +139,10 @@ await ok('generator: payment seen + Hobby takes the oldest stock code first, the
   assert.notEqual(m.voucher.code, c.voucher.code);
 });
 
-await ok('generator: valid until = 3 months after the payment date, end of that day', async () => {
+await ok('generator: valid 3 months after the payment, to the end of that month (Ivana, 13 Dec 2026)', async () => {
   const t = rig();
   const r = await D.createOrder(t.d, { ...FORM, paidOn: '2026-12-10', seen: '1' }, ME);
-  assert.equal(Number(r.voucher.validUntil), Date.parse('2027-03-10T23:59:59+01:00'));
+  assert.equal(Number(r.voucher.validUntil), Date.parse('2027-03-31T23:59:59+02:00'), '10 Dec -> 31 March');
   const eom = await D.createOrder(t.d, { ...FORM, paidOn: '2026-11-30', seen: '1' }, ME);
   assert.equal(Number(eom.voucher.validUntil), Date.parse('2027-02-28T23:59:59+01:00'), '30 Nov -> 28 Feb, not 2 Mar');
 });

@@ -97,7 +97,7 @@ These rules are decided with Ivana, unless marked *(Claude's proposal)*.
 - **"Waiting for payment"** *(Claude's proposal, to give hello@ the "on the wait" number)*: the same form can save an order **without a code**, for someone who got the step-1 email but hasn't paid. When the money arrives, the order is opened, the box ticked, and the voucher created. **A code exists only once payment is confirmed.**
 - On creation, the website:
   - makes a unique code;
-  - makes the voucher valid until the end of the same day 3 months later (Raoul, 13 Dec 2026; was one year);
+  - makes the voucher valid 3 months, to the last day of that month: paid 13 Dec, valid until 31 March (Raoul and Ivana, 13 Dec 2026; was one year);
   - draws the green card with the code and QR, as a picture (PNG) and an A4 PDF to print;
   - records who created it and when.
 - The result screen shows the card and four buttons:

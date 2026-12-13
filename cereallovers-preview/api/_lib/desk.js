@@ -4,7 +4,7 @@
 // o:<id> / zset "orders" (waiting for payment, no code yet), b:<id> / zset bk:<date> (bookings),
 // hash "places" (date -> number of places).
 import crypto from 'node:crypto';
-import { getVoucher, listVouchers, newCode, normalize, state, endOfDay, ymd, plusMonths, VALID_MONTHS } from './vouchers.js';
+import { getVoucher, listVouchers, newCode, normalize, state, endOfDay, ymd, validEnd } from './vouchers.js';
 import { fold } from './team.js';
 
 export const DEFAULT_PLACES = 8;
@@ -72,7 +72,7 @@ async function issue(d, o, p, me, orderId = '', printed = '') {
   await d.store.hset('v:' + code, {
     code, status: 'valid', offer: o.offer, theme: o.theme, value: valueText(o, o.lang), from: o.from, to: o.to,
     message: o.message, lang: o.lang, email: o.email, pay: p.pay, paidOn: p.paidOn, payName: p.payName,
-    soldAt: d.now, soldBy: me.name, activatedBy: me.name, validUntil: endOfDay(plusMonths(p.paidOn, VALID_MONTHS)), orderId,
+    soldAt: d.now, soldBy: me.name, activatedBy: me.name, validUntil: endOfDay(validEnd(p.paidOn)), orderId,
   });
   await d.store.hsetnx('v:' + code, 'activatedAt', d.now);
   await log(d, me.name, 'sell', code, valueText(o, 'fr'));

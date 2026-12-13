@@ -68,21 +68,23 @@ export function ymd(ms) {
   const p = Object.fromEntries(fmt({ year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(Number(ms))).map((x) => [x.type, x.value]));
   return `${p.year}-${p.month}-${p.day}`;
 }
-// a voucher is valid 3 months (Raoul, 13 Dec 2026); change this one number to change it everywhere
+// a voucher is valid 3 months, to the end of that month (Raoul and Ivana, 13 Dec 2026):
+// paid 13 Dec -> 31 March, paid 30 Nov -> 28 Feb. Change this one number to change it everywhere.
 export const VALID_MONTHS = 3;
-// 'YYYY-MM-DD' + n months; a day the month lacks becomes its last day (30 Nov + 3 = 28 Feb)
-export function plusMonths(s, n) {
-  const [y, m, d] = String(s).split('-').map(Number);
-  const t = new Date(Date.UTC(y, m - 1 + n, 1));
-  const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
-  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
+export function validEnd(paidOn) {
+  const [y, m] = String(paidOn).split('-').map(Number);
+  return new Date(Date.UTC(y, m + VALID_MONTHS, 0)).toISOString().slice(0, 10);   // day 0 = the last day of the month before
 }
-export const validTo = (now) => plusMonths(ymd(now), VALID_MONTHS);
+export const validTo = (now) => validEnd(ymd(now));
 // 'YYYY-MM-DD' -> the end of that day in Luxembourg (winter time is close enough for a voucher)
+// 23:59:59 on that day in Luxembourg, winter (+01:00) or summer time (+02:00): 31 March stays 31 March
 export function endOfDay(s) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s))) return 0;
-  const t = Date.parse(s + 'T23:59:59+01:00');
-  return Number.isFinite(t) ? t : 0;
+  for (const off of ['+01:00', '+02:00']) {
+    const t = Date.parse(s + 'T23:59:59' + off);
+    if (Number.isFinite(t) && ymd(t) === s) return t;
+  }
+  return 0;
 }
 
 // ---------- the team: a 6-digit code by email, then a signed cookie on that phone ----------
