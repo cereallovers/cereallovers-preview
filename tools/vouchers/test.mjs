@@ -39,8 +39,8 @@ const at = (d, ms) => { d.now = ms; return d; };
 console.log('gift-voucher check');
 
 await ok('codes: normalized from what people type, never with 0/O/1/I/L', async () => {
-  assert.equal(V.normalize(' cl 2kma-2zgh '), 'CL-2KMA-2ZGH');
-  assert.equal(V.normalize('CL2KMA2ZGH'), 'CL-2KMA-2ZGH');
+  assert.equal(V.normalize(' cl f4ke-2a3b '), 'CL-F4KE-2A3B');
+  assert.equal(V.normalize('CLF4KE2A3B'), 'CL-F4KE-2A3B');
   assert.equal(V.normalize('CL-2KMA-2ZG0'), '');
   assert.equal(V.normalize('CL-IOL2-2ZGH'), '');
   assert.equal(V.normalize('hello'), '');
@@ -76,8 +76,8 @@ await ok('team login: code by email, wrong code refused, right code sets the pho
   const code = t.sent[0].subject.replace(/\D/g, '');
   const bad = await call(t.d, '/api/bon?page=equipe', { method: 'POST', form: { op: 'code', email: 'laura.lefevre@cereallovers.lu', code6: code === '000000' ? '111111' : '000000' } });
   assert.equal(bad.status, 403); assert.match(bad.text, /pas le bon code/);
-  const good = await call(t.d, '/api/bon?page=equipe', { method: 'POST', form: { op: 'code', email: 'laura.lefevre@cereallovers.lu', code6: code.slice(0, 3) + ' ' + code.slice(3), next: 'CL-2KMA-2ZGH' } });
-  assert.equal(good.status, 303); assert.equal(good.location, '/bon/CL-2KMA-2ZGH');
+  const good = await call(t.d, '/api/bon?page=equipe', { method: 'POST', form: { op: 'code', email: 'laura.lefevre@cereallovers.lu', code6: code.slice(0, 3) + ' ' + code.slice(3), next: 'CL-F4KE-2A3B' } });
+  assert.equal(good.status, 303); assert.equal(good.location, '/bon/CL-F4KE-2A3B');
   assert.match(good.setCookie, /^cl_team=.+; Path=\/bon; Max-Age=34560000; HttpOnly; Secure; SameSite=Lax$/);
   const again = await call(t.d, '/api/bon?page=equipe', { method: 'POST', form: { op: 'code', email: 'laura.lefevre@cereallovers.lu', code6: code } });
   assert.equal(again.status, 403, 'a code works once');
@@ -122,105 +122,105 @@ await ok('the phone cookie: forged or for someone taken off the list = not team'
 await ok('import (admin only), then a stranger scanning an unsold code learns nothing', async () => {
   const t = rig();
   const ivana = await login(t);
-  const csv = 'nr,code,value,valid,sold on,client\n01,CL-2KMA-2ZGH,1 cours barista Hobby 175 EUR,12 months,,Georgiana\n02,cl v9zy rngt,x\n03,CL-0000-0000,x\n04,CL-2KMA-2ZGH';
-  assert.deepEqual(V.extractCodes(csv), ['CL-2KMA-2ZGH', 'cl v9zy rngt', 'CL-0000-0000', 'CL-2KMA-2ZGH']);
+  const csv = 'nr,code,value,valid,sold on,client\n01,CL-F4KE-2A3B,1 cours barista Hobby 175 EUR,12 months,,Georgiana\n02,cl f4ke 4c5d,x\n03,CL-0000-0000,x\n04,CL-F4KE-2A3B';
+  assert.deepEqual(V.extractCodes(csv), ['CL-F4KE-2A3B', 'cl f4ke 4c5d', 'CL-0000-0000', 'CL-F4KE-2A3B']);
   const r = await call(t.d, '/api/bon?page=equipe', { method: 'POST', cookie: ivana, form: { op: 'import', codes: csv, value: '1 cours barista Hobby · 175 €', batch: 'lot 1' } });
   assert.equal(r.location, '/bon/equipe?added=2&skipped=1&bad=1');
   const laura = await login(t, 'laura.lefevre@cereallovers.lu');
-  const no = await call(t.d, '/api/bon?page=equipe', { method: 'POST', cookie: laura, form: { op: 'import', codes: 'CL-6E4W-ZJX3' } });
+  const no = await call(t.d, '/api/bon?page=equipe', { method: 'POST', cookie: laura, form: { op: 'import', codes: 'CL-F4KE-6E7F' } });
   assert.equal(no.status, 403);
-  const pub = await call(t.d, '/api/bon?code=CL-2KMA-2ZGH');
+  const pub = await call(t.d, '/api/bon?code=CL-F4KE-2A3B');
   assert.match(pub.text, /Code inconnu/);
-  const team = await call(t.d, '/api/bon?code=CL-2KMA-2ZGH', { cookie: laura });
+  const team = await call(t.d, '/api/bon?code=CL-F4KE-2A3B', { cookie: laura });
   assert.match(team.text, /PAS ENCORE ACTIVÉ/); assert.match(team.text, /Paiement reçu : activer/);
 });
 
 await ok('activate once paid: valid until the printed date; the public page never shows who gave it', async () => {
   const t = rig();
   const ivana = await login(t);
-  await V.importCodes({ store: t.store, now: T0, codes: ['CL-2KMA-2ZGH'], value: '1 cours barista Hobby · 175 €' });
-  const r = await call(t.d, '/bon/CL-2KMA-2ZGH', { method: 'POST', cookie: ivana, form: { op: 'activate', code: 'CL-2KMA-2ZGH', from: 'Georgiana <b>Buturoiu</b>', until: '2027-12-12' } });
-  assert.equal(r.location, '/bon/CL-2KMA-2ZGH?ok=activate');
-  const team = await call(t.d, '/bon/CL-2KMA-2ZGH?ok=activate', { cookie: ivana });
+  await V.importCodes({ store: t.store, now: T0, codes: ['CL-F4KE-2A3B'], value: '1 cours barista Hobby · 175 €' });
+  const r = await call(t.d, '/bon/CL-F4KE-2A3B', { method: 'POST', cookie: ivana, form: { op: 'activate', code: 'CL-F4KE-2A3B', from: 'Georgiana <b>Buturoiu</b>', until: '2027-12-12' } });
+  assert.equal(r.location, '/bon/CL-F4KE-2A3B?ok=activate');
+  const team = await call(t.d, '/bon/CL-F4KE-2A3B?ok=activate', { cookie: ivana });
   assert.match(team.text, /VALABLE/); assert.match(team.text, /Georgiana &lt;b&gt;Buturoiu&lt;\/b&gt;/); assert.match(team.text, /12 décembre 2027/);
   assert.match(team.text, /demande qui l’a offert/);
-  const pub = await call(t.d, '/bon/CL-2KMA-2ZGH');
+  const pub = await call(t.d, '/bon/CL-F4KE-2A3B');
   assert.match(pub.text, /Ce bon est valable/); assert.match(pub.text, /12 décembre 2027/);
   assert.doesNotMatch(pub.text, /Georgiana/);
-  const twice = await V.activate({ store: t.store, now: T0, code: 'CL-2KMA-2ZGH', from: 'X', until: '2027-12-12', by: 'Ivana' });
+  const twice = await V.activate({ store: t.store, now: T0, code: 'CL-F4KE-2A3B', from: 'X', until: '2027-12-12', by: 'Ivana' });
   assert.equal(twice.ok, false);
-  await V.importCodes({ store: t.store, now: T0, codes: ['CL-V9ZY-RNGT'], value: 'x' });
-  const past = await call(t.d, '/bon/CL-V9ZY-RNGT', { method: 'POST', cookie: ivana, form: { op: 'activate', code: 'CL-V9ZY-RNGT', from: 'A', until: '2026-01-01' } });
-  assert.equal(past.location, '/bon/CL-V9ZY-RNGT?bad=date');
+  await V.importCodes({ store: t.store, now: T0, codes: ['CL-F4KE-4C5D'], value: 'x' });
+  const past = await call(t.d, '/bon/CL-F4KE-4C5D', { method: 'POST', cookie: ivana, form: { op: 'activate', code: 'CL-F4KE-4C5D', from: 'A', until: '2026-01-01' } });
+  assert.equal(past.location, '/bon/CL-F4KE-4C5D?bad=date');
 });
 
 await ok('use: asks "sure?", then once and for good; scanning again is red, for everyone', async () => {
   const t = rig();
   const laura = await login(t, 'laura.lefevre@cereallovers.lu');
-  await V.importCodes({ store: t.store, now: T0, codes: ['CL-2KMA-2ZGH'], value: '1 cours barista Hobby · 175 €' });
-  await V.activate({ store: t.store, now: T0, code: 'CL-2KMA-2ZGH', from: 'Georgiana', until: '2027-12-12', by: 'Ivana' });
-  const ask = await call(t.d, '/bon/CL-2KMA-2ZGH', { method: 'POST', cookie: laura, form: { op: 'use', code: 'CL-2KMA-2ZGH' } });
+  await V.importCodes({ store: t.store, now: T0, codes: ['CL-F4KE-2A3B'], value: '1 cours barista Hobby · 175 €' });
+  await V.activate({ store: t.store, now: T0, code: 'CL-F4KE-2A3B', from: 'Georgiana', until: '2027-12-12', by: 'Ivana' });
+  const ask = await call(t.d, '/bon/CL-F4KE-2A3B', { method: 'POST', cookie: laura, form: { op: 'use', code: 'CL-F4KE-2A3B' } });
   assert.match(ask.text, /Utiliser ce bon \?/); assert.match(ask.text, /Oui, utiliser maintenant/);
-  assert.equal(V.state(await V.getVoucher(t.store, 'CL-2KMA-2ZGH'), T0), 'valid', 'nothing happens before "yes"');
+  assert.equal(V.state(await V.getVoucher(t.store, 'CL-F4KE-2A3B'), T0), 'valid', 'nothing happens before "yes"');
   at(t.d, T0 + 30 * 864e5);
-  const yes = await call(t.d, '/bon/CL-2KMA-2ZGH', { method: 'POST', cookie: laura, form: { op: 'use', code: 'CL-2KMA-2ZGH', sure: '1' } });
-  assert.equal(yes.location, '/bon/CL-2KMA-2ZGH?ok=use');
-  const done = await call(t.d, '/bon/CL-2KMA-2ZGH?ok=use', { cookie: laura });
+  const yes = await call(t.d, '/bon/CL-F4KE-2A3B', { method: 'POST', cookie: laura, form: { op: 'use', code: 'CL-F4KE-2A3B', sure: '1' } });
+  assert.equal(yes.location, '/bon/CL-F4KE-2A3B?ok=use');
+  const done = await call(t.d, '/bon/CL-F4KE-2A3B?ok=use', { cookie: laura });
   assert.match(done.text, /C’est fait/); assert.match(done.text, /par Laura/);
-  const again = await call(t.d, '/bon/CL-2KMA-2ZGH', { method: 'POST', cookie: laura, form: { op: 'use', code: 'CL-2KMA-2ZGH', sure: '1' } });
-  assert.equal(again.location, '/bon/CL-2KMA-2ZGH');
+  const again = await call(t.d, '/bon/CL-F4KE-2A3B', { method: 'POST', cookie: laura, form: { op: 'use', code: 'CL-F4KE-2A3B', sure: '1' } });
+  assert.equal(again.location, '/bon/CL-F4KE-2A3B');
   const ivana = await login(t);
-  const red = await call(t.d, '/bon/CL-2KMA-2ZGH?ok=use', { cookie: ivana });
+  const red = await call(t.d, '/bon/CL-F4KE-2A3B?ok=use', { cookie: ivana });
   assert.match(red.text, /DÉJÀ UTILISÉ/); assert.match(red.text, /11 janvier 2027 à 11:00/); assert.match(red.text, /Laura/);
-  const pub = await call(t.d, '/bon/CL-2KMA-2ZGH');
+  const pub = await call(t.d, '/bon/CL-F4KE-2A3B');
   assert.match(pub.text, /déjà été utilisé/); assert.doesNotMatch(pub.text, /Laura/);
-  const v = await V.getVoucher(t.store, 'CL-2KMA-2ZGH');
+  const v = await V.getVoucher(t.store, 'CL-F4KE-2A3B');
   assert.equal(v.usedBy, 'Laura');
 });
 
 await ok('two phones tapping at the same moment: exactly one wins', async () => {
   const t = rig();
-  await V.importCodes({ store: t.store, now: T0, codes: ['CL-2KMA-2ZGH'], value: 'x' });
-  await V.activate({ store: t.store, now: T0, code: 'CL-2KMA-2ZGH', from: 'G', until: '2027-12-12', by: 'Ivana' });
-  const rs = await Promise.all([V.useVoucher({ store: t.store, now: T0, code: 'CL-2KMA-2ZGH', by: 'Laura' }), V.useVoucher({ store: t.store, now: T0, code: 'CL-2KMA-2ZGH', by: 'Jordan' })]);
+  await V.importCodes({ store: t.store, now: T0, codes: ['CL-F4KE-2A3B'], value: 'x' });
+  await V.activate({ store: t.store, now: T0, code: 'CL-F4KE-2A3B', from: 'G', until: '2027-12-12', by: 'Ivana' });
+  const rs = await Promise.all([V.useVoucher({ store: t.store, now: T0, code: 'CL-F4KE-2A3B', by: 'Laura' }), V.useVoucher({ store: t.store, now: T0, code: 'CL-F4KE-2A3B', by: 'Jordan' })]);
   assert.equal(rs.filter((r) => r.ok).length, 1);
 });
 
 await ok('block: lost or seen code is dead for good; expired is grey, the team can still use it', async () => {
   const t = rig();
   const ivana = await login(t);
-  await V.importCodes({ store: t.store, now: T0, codes: ['CL-2KMA-2ZGH', 'CL-V9ZY-RNGT'], value: 'x' });
-  await V.activate({ store: t.store, now: T0, code: 'CL-2KMA-2ZGH', from: 'G', until: '2027-12-12', by: 'Ivana' });
-  const ask = await call(t.d, '/bon/CL-2KMA-2ZGH', { method: 'POST', cookie: ivana, form: { op: 'block', code: 'CL-2KMA-2ZGH' } });
+  await V.importCodes({ store: t.store, now: T0, codes: ['CL-F4KE-2A3B', 'CL-F4KE-4C5D'], value: 'x' });
+  await V.activate({ store: t.store, now: T0, code: 'CL-F4KE-2A3B', from: 'G', until: '2027-12-12', by: 'Ivana' });
+  const ask = await call(t.d, '/bon/CL-F4KE-2A3B', { method: 'POST', cookie: ivana, form: { op: 'block', code: 'CL-F4KE-2A3B' } });
   assert.match(ask.text, /Bloquer ce bon \?/);
-  await call(t.d, '/bon/CL-2KMA-2ZGH', { method: 'POST', cookie: ivana, form: { op: 'block', code: 'CL-2KMA-2ZGH', sure: '1', why: 'code perdu' } });
-  assert.match((await call(t.d, '/bon/CL-2KMA-2ZGH')).text, /a été bloqué/);
-  assert.equal((await V.useVoucher({ store: t.store, now: T0, code: 'CL-2KMA-2ZGH', by: 'Laura' })).ok, false);
-  await V.activate({ store: t.store, now: T0, code: 'CL-V9ZY-RNGT', from: 'H', until: '2027-01-31', by: 'Ivana' });
+  await call(t.d, '/bon/CL-F4KE-2A3B', { method: 'POST', cookie: ivana, form: { op: 'block', code: 'CL-F4KE-2A3B', sure: '1', why: 'code perdu' } });
+  assert.match((await call(t.d, '/bon/CL-F4KE-2A3B')).text, /a été bloqué/);
+  assert.equal((await V.useVoucher({ store: t.store, now: T0, code: 'CL-F4KE-2A3B', by: 'Laura' })).ok, false);
+  await V.activate({ store: t.store, now: T0, code: 'CL-F4KE-4C5D', from: 'H', until: '2027-01-31', by: 'Ivana' });
   at(t.d, Date.parse('2027-02-02T10:00:00Z'));
-  assert.match((await call(t.d, '/bon/CL-V9ZY-RNGT')).text, /a expiré/);
-  assert.match((await call(t.d, '/bon/CL-V9ZY-RNGT', { cookie: ivana })).text, /Utiliser quand même/);
-  assert.equal((await V.useVoucher({ store: t.store, now: t.d.now, code: 'CL-V9ZY-RNGT', by: 'Ivana' })).ok, true);
+  assert.match((await call(t.d, '/bon/CL-F4KE-4C5D')).text, /a expiré/);
+  assert.match((await call(t.d, '/bon/CL-F4KE-4C5D', { cookie: ivana })).text, /Utiliser quand même/);
+  assert.equal((await V.useVoucher({ store: t.store, now: t.d.now, code: 'CL-F4KE-4C5D', by: 'Ivana' })).ok, true);
 });
 
 await ok('no cookie, no button: a stranger cannot use, activate or block; other sites cannot post', async () => {
   const t = rig();
-  await V.importCodes({ store: t.store, now: T0, codes: ['CL-2KMA-2ZGH'], value: 'x' });
-  await V.activate({ store: t.store, now: T0, code: 'CL-2KMA-2ZGH', from: 'G', until: '2027-12-12', by: 'Ivana' });
-  const r = await call(t.d, '/bon/CL-2KMA-2ZGH', { method: 'POST', form: { op: 'use', code: 'CL-2KMA-2ZGH', sure: '1' } });
+  await V.importCodes({ store: t.store, now: T0, codes: ['CL-F4KE-2A3B'], value: 'x' });
+  await V.activate({ store: t.store, now: T0, code: 'CL-F4KE-2A3B', from: 'G', until: '2027-12-12', by: 'Ivana' });
+  const r = await call(t.d, '/bon/CL-F4KE-2A3B', { method: 'POST', form: { op: 'use', code: 'CL-F4KE-2A3B', sure: '1' } });
   assert.equal(r.status, 401);
-  const pub = await call(t.d, '/bon/CL-2KMA-2ZGH');
+  const pub = await call(t.d, '/bon/CL-F4KE-2A3B');
   assert.doesNotMatch(pub.text, /Utiliser ce bon/);
   const ivana = await login(t);
-  const evil = await call(t.d, '/bon/CL-2KMA-2ZGH', { method: 'POST', cookie: ivana, origin: 'https://evil.example', form: { op: 'use', code: 'CL-2KMA-2ZGH', sure: '1' } });
+  const evil = await call(t.d, '/bon/CL-F4KE-2A3B', { method: 'POST', cookie: ivana, origin: 'https://evil.example', form: { op: 'use', code: 'CL-F4KE-2A3B', sure: '1' } });
   assert.equal(evil.status, 403);
-  assert.equal(V.state(await V.getVoucher(t.store, 'CL-2KMA-2ZGH'), T0), 'valid');
+  assert.equal(V.state(await V.getVoucher(t.store, 'CL-F4KE-2A3B'), T0), 'valid');
 });
 
 await ok('typed codes go to their page; guessing is slowed down after 60 scans', async () => {
   const t = rig();
-  const r = await call(t.d, '/api/bon?page=equipe&code=cl2kma2zgh');
-  assert.equal(r.location, '/bon/CL-2KMA-2ZGH');
+  const r = await call(t.d, '/api/bon?page=equipe&code=clf4ke2a3b');
+  assert.equal(r.location, '/bon/CL-F4KE-2A3B');
   assert.equal((await call(t.d, '/api/bon?page=home&code=nope')).location, '/bon?bad=1');
   assert.match((await call(t.d, '/api/bon?page=home')).text, /Vérifier un bon cadeau/);
   for (let i = 0; i < 60; i++) await call(t.d, '/bon/CL-' + 'ABCD-EFG' + 'HJKMNPQRST'[i % 10], { ip: '9.9.9.9' });
@@ -230,9 +230,9 @@ await ok('typed codes go to their page; guessing is slowed down after 60 scans',
 
 await ok('the script door (cron secret): import batch 1 and activate the paid one; wrong secret gets no data', async () => {
   const t = rig();
-  const r = await call(t.d, '/api/bon?op=import', { method: 'POST', auth: 'Bearer cron-test', json: { codes: ['CL-2KMA-2ZGH', 'CL-V9ZY-RNGT'], value: '1 cours barista Hobby · 175 €', batch: 'lot 1', activate: [{ code: 'CL-2KMA-2ZGH', from: 'Georgiana Buturoiu', until: '2027-12-12' }] } });
+  const r = await call(t.d, '/api/bon?op=import', { method: 'POST', auth: 'Bearer cron-test', json: { codes: ['CL-F4KE-2A3B', 'CL-F4KE-4C5D'], value: '1 cours barista Hobby · 175 €', batch: 'lot 1', activate: [{ code: 'CL-F4KE-2A3B', from: 'Georgiana Buturoiu', until: '2027-12-12' }] } });
   const j = JSON.parse(r.text);
-  assert.deepEqual(j.added, ['CL-2KMA-2ZGH', 'CL-V9ZY-RNGT']); assert.equal(j['CL-2KMA-2ZGH'], true);
+  assert.deepEqual(j.added, ['CL-F4KE-2A3B', 'CL-F4KE-4C5D']); assert.equal(j['CL-F4KE-2A3B'], true);
   const list = JSON.parse((await call(t.d, '/api/bon?op=list', { auth: 'Bearer cron-test' })).text);
   assert.deepEqual(list.vouchers.map((v) => v.state), ['valid', 'unsold']);
   const no = await call(t.d, '/api/bon?op=list', { auth: 'Bearer wrong' });
