@@ -14,7 +14,7 @@ export const OFFERS = {
   autre: { fr: 'Autre (à écrire)', en: 'Other (free text)' },
 };
 export const THEMES = { latte: 'latte art', espresso: 'espresso', choix: '' };
-export const PAYS = { comptoir: 'au comptoir', virement: 'virement' };   // no Wero (Raoul, 13 Dec 2026)
+export const PAYS = { comptoir: 'au comptoir', wero: 'Wero', virement: 'virement' };   // never printed on the voucher itself
 const cap = (s, n) => String(s ?? '').trim().slice(0, n);
 const id6 = (p) => p + Array.from({ length: 6 }, () => '23456789ABCDEFGHJKMNPQRSTUVWXYZ'[crypto.randomInt(31)]).join('');
 

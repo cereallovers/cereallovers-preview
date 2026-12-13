@@ -31,7 +31,7 @@ Volume is small: tens of vouchers and requests a month at most. Accuracy matters
 ## 3. Non-goals (not in this version)
 
 - Customers paying or booking online by themselves. Card payments.
-- Automatic matching of bank payments. A person still looks at the bank account and confirms.
+- Automatic matching of bank or Wero payments. A person still looks at the bank account and confirms.
 - Editing course dates inside the workspace. Dates stay in the site's course file (`courses.json`), which Claude edits on request. The workspace only reads them. This can come later.
 - Remaining balances on amount vouchers (for example 50 € spent in parts). In this version every voucher is used once, as a whole.
 - Changing the public website's forms. The gift order button stays an email link to Laura and Jordan, and the course request form stays as it is until the request system goes live (see 7.5).
@@ -88,12 +88,12 @@ These rules are decided with Ivana, unless marked *(Claude's proposal)*.
   - **from** (the person who paid, required);
   - **for** (optional);
   - **message** (optional, written on the card);
-  - **paid by**: counter / bank transfer (no Wero: Raoul, 13 Dec 2026);
+  - **paid by**: counter / Wero / bank transfer (shown to the team only, never on the voucher: Ivana, 13 Dec 2026);
   - **payment date**;
-  - **name shown on the payment** (for a transfer);
+  - **name shown on the payment** (for Wero or transfer);
   - **customer email** (optional; needed only to send);
   - **voucher language**: FR or EN.
-- A required box: **"I have seen the payment"** (cash register or bank account). Without it, nothing is created.
+- A required box: **"I have seen the payment"** (cash register, Wero or bank account). Without it, nothing is created.
 - **"Waiting for payment"** *(Claude's proposal, to give hello@ the "on the wait" number)*: the same form can save an order **without a code**, for someone who got the step-1 email but hasn't paid. When the money arrives, the order is opened, the box ticked, and the voucher created. **A code exists only once payment is confirmed.**
 - On creation, the website:
   - makes a unique code;

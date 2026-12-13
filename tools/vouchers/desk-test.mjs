@@ -147,13 +147,13 @@ await ok('generator: valid until = 3 months after the payment date, end of that 
   assert.equal(Number(eom.voucher.validUntil), Date.parse('2027-02-28T23:59:59+01:00'), '30 Nov -> 28 Feb, not 2 Mar');
 });
 
-await ok('payment: no Wero; only at the counter or by bank transfer', async () => {
-  assert.deepEqual(Object.keys(D.PAYS), ['comptoir', 'virement']);
+await ok('payment: at the counter, by Wero or by bank transfer (Ivana, 13 Dec 2026)', async () => {
+  assert.deepEqual(Object.keys(D.PAYS), ['comptoir', 'wero', 'virement']);
   const t = rig();
   const r = await D.createOrder(t.d, { ...FORM, pay: 'wero', seen: '1' }, ME);
-  assert.equal(r.voucher.pay, 'comptoir', 'an old form value falls back to the counter');
-  assert.ok(!/wero/i.test(P.deskPage(ME, { rows: [], counts: {}, now: T0 })), 'the generator never offers Wero');
-  assert.ok(!/wero/i.test(P.orderPage(ME, { o: { id: 'OX', status: 'waiting', offer: 'hobby', from: 'Tom', to: 'Marie', pay: '', createdAt: T0, createdBy: 'Ivana' }, now: T0 })), 'nor the waiting order');
+  assert.equal(r.voucher.pay, 'wero');
+  assert.match(P.deskPage(ME, { rows: [], counts: {}, now: T0 }), /value="wero"/, 'the generator offers Wero');
+  assert.match(P.orderPage(ME, { o: { id: 'OX', status: 'waiting', offer: 'hobby', from: 'Tom', to: 'Marie', pay: '', createdAt: T0, createdBy: 'Ivana' }, now: T0 }), /value="wero"/, 'so does the waiting order');
 });
 
 await ok('generator: two people take the last stock code at the same moment → two different codes', async () => {
@@ -324,6 +324,18 @@ await ok('pages: generator + list side by side; unpaid → waiting list, paid �
   const pub = await hit(t, '/bon/' + code);
   assert.match(pub.text, /valable/);
   assert.doesNotMatch(pub.text, /Tom/, 'the public page never shows who gave it');
+});
+
+await ok('pages: the voucher itself never says how it was paid; only the team page shows Wero', async () => {
+  const t = wire(rig());
+  const ck = await enter(t);
+  const p = await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'create', ...FORM, pay: 'wero', seen: '1' } });
+  const code = p.location.match(/^\/bon\/(CL-[A-Z0-9-]+)\?ok=new$/)[1];
+  const v = await hit(t, '/bon/' + code, { cookie: ck });
+  assert.match(v.text, /<td>Payé<\/td><td>Wero/);
+  const card = JSON.parse(v.text.match(/<script type="application\/json" id="card-data">(.*?)<\/script>/)[1]);
+  assert.doesNotMatch(JSON.stringify(card), /wero/i, 'not on the card');
+  assert.doesNotMatch((await hit(t, '/bon/' + code)).text, /wero/i, 'not on the public scan page');
 });
 
 await ok('pages: send mails the card (PNG + PDF) from bons@, reply-to the team member; refused without the picture', async () => {
