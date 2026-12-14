@@ -573,6 +573,32 @@ await ok('roster: the last admin cannot take away their own admin rights', async
   assert.equal((await T.roster(t.store, t.cfg)).find((m) => m.name === 'Ivana').admin, true);
 });
 
+await ok('scan: the team sees the state, what it is and ONE big button; the rest is folded under "Plus d’options"', async () => {
+  const t = wire(rig());
+  const ck = await enter(t);
+  const make = async (extra = {}) => (await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'create', ...FORM, seen: '1', ...extra } })).location.split('/')[2].split('?')[0];
+  const sum = (html) => flat((html.match(/<p class="scan-sum">([\s\S]*?)<\/p>/) || [])[1] || '');
+  const code = await make();
+  const scan = (await hit(t, '/bon/' + code, { cookie: ck })).text;
+  assert.match(sum(scan), /pour Marie/); assert.match(sum(scan), /de Tom/);
+  const iUse = scan.indexOf('Utiliser ce bon'), iMore = scan.indexOf('<details class="more"');
+  assert.ok(iUse > 0, 'one big button'); assert.ok(iMore > iUse, 'the options come after the button');
+  assert.ok(scan.indexOf('Envoyer le bon par e-mail') > iMore, 'sending is folded'); assert.ok(scan.indexOf('Réserver un samedi') > iMore, 'booking is folded');
+  assert.match(scan, /<details class="more"><summary>Plus d’options<\/summary>/, 'closed after a plain scan');
+  assert.match((await hit(t, '/bon/' + code + '?ok=new', { cookie: ck })).text, /<details class="more" open>/, 'open right after creating it');
+  const amount = await make({ offer: 'montant', amount: '50' });
+  const a = (await hit(t, '/bon/' + amount, { cookie: ck })).text;
+  assert.match(a, /Utiliser ce bon/); assert.match(sum(a), /50/); assert.doesNotMatch(a, /Réserver un samedi/);
+  await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'book', code, date: '2027-01-09', name: 'Marie', people: '1' } });
+  assert.match(sum((await hit(t, '/bon/' + code, { cookie: ck })).text), /Réservé : samedi 9 janvier 2027/);
+  await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'use', code } });
+  const used = (await hit(t, '/bon/' + code, { cookie: ck })).text;
+  assert.match(used, /déjà utilisé/); assert.doesNotMatch(used, /name="op" value="use"/, 'no button on a used voucher');
+  const late = await make();
+  t.d.now = Date.parse('2027-05-01T10:00:00Z');                        // after its end date (the old phone login has run out too)
+  assert.match((await hit(t, '/bon/' + late, { cookie: await enter(t) })).text, /Utiliser quand même/);
+});
+
 await ok('scan → "connexion équipe" → log in → back on the voucher that was scanned', async () => {
   const t = wire(rig());
   const r = await hit(t, '/bon/equipe?next=CL-2222-3333');

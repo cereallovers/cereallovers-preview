@@ -164,3 +164,9 @@ textarea.mail{width:100%;min-height:220px;border:2px solid var(--ink);border-rad
 @media (max-width:600px){.tiles{grid-template-columns:1fr 1fr;gap:10px}.tile{padding:14px 12px 12px;box-shadow:3px 3px 0 var(--ink)}.tile b{font-size:34px}.tile span{font-size:14px}}
 @media (max-width:980px){.vcard>div:last-child{order:-1}}
 .state:has(.stamp-used){margin-top:24px}
+/* simple scan screen: state, one line, one big button; the rest under "Plus d'options" */
+.scan-sum{text-align:center;font-size:17px;line-height:1.45;margin:-2px 0 16px}
+.btn.big{padding:22px 24px;font-size:21px}
+details.more{margin-top:18px;border-top:2px solid var(--ink);padding-top:14px}
+details.more>summary{font-size:17px;padding:4px 0}
+@media (max-width:980px){.vcard:has(details.more:not([open]))>div:first-child{display:none}}

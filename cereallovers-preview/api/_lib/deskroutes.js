@@ -118,7 +118,9 @@ export async function voucherView(d, me, code, q, extra = {}) {
   const ok = q && q.get('ok');
   const flash = { new: `Bon créé ✨ Il est valable. Plus qu’à le donner au client.`, use: 'Bon utilisé. Bon cours !', block: 'Bon bloqué.', book: 'Réservé ✓', unbook: 'Réservation annulée.' }[ok] || '';
   const sessions = await D.calendar(d, d.courses || loadCourses());
-  return P.voucherPage(me, { v, st, code, card, sessions, mail, flash, bad: WHY[q && q.get('bad')] || '', party: ok === 'new' || ok === 'use', now: d.now, demo, ...extra });
+  // a plain scan keeps the extras folded; right after creating, booking or a problem they stay open
+  const open = Boolean(extra.full) || ['new', 'book', 'unbook'].includes(ok) || Boolean(q && q.get('bad'));
+  return P.voucherPage(me, { v, st, code, card, sessions, mail, flash, bad: WHY[q && q.get('bad')] || '', party: ok === 'new' || ok === 'use', now: d.now, demo, open, ...extra });
 }
 
 async function post(f, { me, list, d, ip, courses, demo, names }) {

@@ -148,7 +148,7 @@ export function deskPage(me, { rows, counts, f = 'all', q = '', form = {}, flash
 }
 
 // ---------- one voucher (team view of /bon/<code>) ----------
-export function voucherPage(me, { v, st, code, card, sessions, mail, flash = '', bad = '', party = false, now, demo, full = null }) {
+export function voucherPage(me, { v, st, code, card, sessions, mail, flash = '', bad = '', party = false, now, demo, full = null, open = false }) {
   if (!v) return layout(me, 'bons', 'Code inconnu', `<div class="state unknown" style="margin-top:22px"><i>inconnu</i><b>${esc(code)}</b></div><p>Ce code n’existe pas chez nous. Vérifie les lettres, ou <a href="/equipe/bons">cherche dans la liste</a>.</p>`, { demo });
   const head = ({ valid: () => ['valable', 'On peut l’utiliser.'], used: () => ['déjà utilisé', `le ${jour(v.usedAt)} à ${heure(v.usedAt)}, par ${esc(v.usedBy)}`], expired: () => ['expiré', `depuis le ${jour(v.validUntil)}`],
     blocked: () => ['bloqué', esc(v.blockedWhy || 'par l’équipe')], unsold: () => ['en stock', 'Pas encore vendu.'] }[st] || (() => ['?', '']))();
@@ -173,7 +173,13 @@ ${full ? `<input type="hidden" name="sure" value="1"><input type="hidden" name="
 <label class="field"><span>Personnes</span><input name="people" type="number" min="1" max="20" value="${esc(v.bookedPeople || 1)}"></label></div>`}
 <button class="btn ${full ? 'red' : 'green'} wide">${full ? 'Oui, ajouter quand même' : v.bookedFor ? 'Changer de samedi' : 'Réserver'}</button></form>
 ${v.bookedFor && v.bookingId ? `<form method="post" action="/equipe" data-sure="Annuler la réservation du ${esc(dayName(v.bookedFor))} ?" style="margin-top:10px"><input type="hidden" name="op" value="unbook"><input type="hidden" name="id" value="${esc(v.bookingId)}"><input type="hidden" name="code" value="${esc(v.code)}"><button class="btn light small">Annuler la réservation</button></form>` : ''}</div>` : '';
-  const useBox = st === 'valid' || st === 'expired' ? `<form method="post" action="/equipe" data-sure="Utiliser le bon ${esc(v.code)} maintenant ? Ce sera pour de bon."><input type="hidden" name="op" value="use"><input type="hidden" name="code" value="${esc(v.code)}"><button class="btn wide">Utiliser le bon maintenant</button></form>` : '';
+  const useBox = st === 'valid' || st === 'expired' ? `<form method="post" action="/equipe" data-sure="Utiliser le bon ${esc(v.code)} maintenant ? Ce sera pour de bon."><input type="hidden" name="op" value="use"><input type="hidden" name="code" value="${esc(v.code)}"><button class="btn wide big">${st === 'expired' ? 'Utiliser quand même' : 'Utiliser ce bon'}</button></form>` : '';
+  // one line under the state: what it is, for whom, booked when, until when (what the person at the counter asks)
+  const names = [v.to ? 'pour ' + esc(v.to) : '', v.from ? 'de ' + esc(v.from) : ''].filter(Boolean).join(' · ');
+  const who = [v.value ? `<b>${esc(v.value)}</b>` : '', names].filter(Boolean).join('<br>');
+  const when = [v.bookedFor && st !== 'used' ? `<b>Réservé : ${esc(dayName(v.bookedFor))}</b>${Number(v.bookedPeople) > 1 ? ` · ${esc(v.bookedPeople)} personnes` : ''}` : '',
+    v.validUntil && (st === 'valid' || st === 'expired') ? `jusqu’au ${jour(v.validUntil)}` : ''].filter(Boolean).join('<br>');
+  const sum = who || when ? `<p class="scan-sum">${who}${who && when ? '<br>' : ''}${when}</p>` : '';
   const sellBox = st === 'unsold' && !v.claimedAt ? `<a class="btn green wide" href="/equipe/bons?code=${esc(v.code)}#nouveau">Vendre ce code (carte déjà imprimée)</a>
 <p class="soft small">Sinon le générateur le prendra tout seul pour le prochain cours Hobby.</p>` : st === 'unsold' ? '<p class="soft small">Réservé pour une commande en attente de paiement.</p>' : '';
   const blockBox = ['valid', 'expired', 'unsold'].includes(st) ? `<details style="margin-top:14px"><summary>Bloquer ce code (perdu, vu par quelqu’un…)</summary>
@@ -192,7 +198,8 @@ ${v.bookedFor && v.bookingId ? `<form method="post" action="/equipe" data-sure="
 <script type="application/json" id="card-data">${json(card)}</script>
 <p class="soft small no-print" style="margin-top:10px"><a href="/equipe/bons">← la liste</a></p></div>
 <div><div class="state ${st}"><i>${head[0]}</i><b>${head[1]}</b>${st === 'used' && party ? '<span class="stamp-used">UTILISÉ</span>' : ''}</div>
-${useBox}${sellBox}${blockBox}<div class="box" style="margin-top:16px"><table class="facts">${facts}</table></div>${bookBox ? '<div style="margin-top:16px">' + bookBox + '</div>' : ''}${sendBox ? '<div style="margin-top:16px">' + sendBox + '</div>' : ''}</div></div>`, { party: party && st === 'valid', demo });
+${sum}${useBox}${sellBox}<details class="more"${open ? ' open' : ''}><summary>Plus d’options</summary>
+${blockBox}<div class="box" style="margin-top:16px"><table class="facts">${facts}</table></div>${bookBox ? '<div style="margin-top:16px">' + bookBox + '</div>' : ''}${sendBox ? '<div style="margin-top:16px">' + sendBox + '</div>' : ''}</details></div></div>`, { party: party && st === 'valid', demo });
 }
 
 // ---------- waiting for payment ----------
