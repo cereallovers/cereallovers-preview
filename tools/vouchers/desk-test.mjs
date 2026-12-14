@@ -393,6 +393,13 @@ await ok('rule (Ivana, 14 Dec): ANY team member can scan and check, approve a pa
   assert.ok(await enter(t, 'Raoul'), 'Raoul (hello@) logs in by his name');
 });
 
+await ok('go-live guard: /equipe is served by the desk here, never redirected (main has a test-week redirect to this copy that must go)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const vj = JSON.parse(await readFile(new URL('../../cereallovers-preview/vercel.json', import.meta.url), 'utf8'));
+  assert.equal((vj.redirects || []).filter((r) => /^\/equipe/.test(r.source)).length, 0, 'delete the /equipe redirect when the desk goes live');
+  assert.ok((vj.rewrites || []).some((r) => r.source === '/equipe'), '/equipe is the team desk');
+});
+
 await ok('pages: send mails the card (PNG + PDF) from bons@, reply-to the team member; refused without the picture', async () => {
   const t = wire(rig());
   const ck = await enter(t);
