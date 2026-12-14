@@ -39,20 +39,34 @@ await ok('names: first name found whatever the case, spaces or accents; near mis
 await ok('roster: seeded once from the settings, with names, admins and a colour each; then kept in storage', async () => {
   const t = rig();
   const list = await T.roster(t.store, t.cfg);
-  assert.deepEqual(list.map((m) => m.name), ['Ivana', 'Laura', 'Jordan', 'hello@']);
-  assert.deepEqual(list.filter((m) => m.admin).map((m) => m.name), ['Ivana', 'hello@']);
+  assert.deepEqual(list.map((m) => m.name), ['Ivana', 'Laura', 'Jordan', 'Raoul']);
+  assert.deepEqual(list.filter((m) => m.admin).map((m) => m.name), ['Ivana', 'Raoul']);
   assert.ok(list.every((m) => /^#[0-9a-f]{6}$/i.test(m.color)));
   await T.addMember(t.store, t.cfg, { name: 'Josy', email: 'Josy@CerealLovers.lu ' });
   await T.removeMember(t.store, t.cfg, 'jordan.pompey@cereallovers.lu');
   const after = await T.roster(t.store, t.cfg);
-  assert.deepEqual(after.map((m) => m.name), ['Ivana', 'Laura', 'hello@', 'Josy']);
+  assert.deepEqual(after.map((m) => m.name), ['Ivana', 'Laura', 'Raoul', 'Josy']);
   assert.equal(after.find((m) => m.name === 'Josy').email, 'josy@cereallovers.lu');
 });
 
 await ok('roster: a preview starts with the whole team (Josy too) so Ivana can try every name', async () => {
   const cfg = V.settings({ VERCEL_ENV: 'preview', LEAD_SECRET: 's' });
   const list = await T.roster(memoryStore(), cfg);
-  assert.deepEqual(list.map((m) => m.name), ['Ivana', 'Laura', 'Jordan', 'Josy', 'hello@']);
+  assert.deepEqual(list.map((m) => m.name), ['Ivana', 'Laura', 'Jordan', 'Josy', 'Raoul']);
+});
+
+await ok('names: hello@ is Raoul (Ivana, 14 Dec); "Raoul" or "hello" both find him; a team list saved with the old "hello@" name is renamed', async () => {
+  const t = rig();
+  const list = await T.roster(t.store, t.cfg);
+  assert.equal(T.findByName(list, 'Raoul')?.email, 'hello@cereallovers.lu');
+  assert.equal(T.findByName(list, 'hello')?.email, 'hello@cereallovers.lu');
+  const old = rig();
+  await old.store.hset('team', { 'ivana.thill@cereallovers.lu': JSON.stringify({ name: 'Ivana', admin: true, color: '#e05a52', at: 0 }),
+    'hello@cereallovers.lu': JSON.stringify({ name: 'hello@', admin: true, color: '#5fc5bf', at: 1 }) });
+  const fixed = await T.roster(old.store, old.cfg);
+  assert.deepEqual(fixed.map((m) => m.name), ['Ivana', 'Raoul']);
+  assert.equal(JSON.parse((await old.store.hgetall('team'))['hello@cereallovers.lu']).name, 'Raoul', 'saved, so the bubbles and the log say Raoul');
+  assert.equal(V.nameOf('hello@cereallovers.lu'), 'Raoul');
 });
 
 await ok('roster: an admin cannot remove the last admin, and nobody can add an address outside @cereallovers.lu', async () => {
@@ -356,6 +370,27 @@ await ok('pages: the voucher itself never says how it was paid; only the team pa
   const card = JSON.parse(v.text.match(/<script type="application\/json" id="card-data">(.*?)<\/script>/)[1]);
   assert.doesNotMatch(JSON.stringify(card), /wero/i, 'not on the card');
   assert.doesNotMatch((await hit(t, '/bon/' + code)).text, /wero/i, 'not on the public scan page');
+});
+
+await ok('rule (Ivana, 14 Dec): ANY team member can scan and check, approve a payment, send to the client and use it; a guest scan only shows the state', async () => {
+  const t = wire(rig());
+  const ck = await enter(t, 'Jordan');                                   // Jordan is not an admin
+  const w = await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'create', ...FORM, paidOn: '' } });
+  const id = w.location.match(/f=waiting/) ? (await D.register(t.d, { f: 'waiting' }))[0].id : null;
+  assert.ok(id, 'a waiting order');
+  const ok2 = await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'paid', id, pay: 'virement', paidOn: '2026-12-12', payName: 'T MULLER', seen: '1' } });
+  const code = ok2.location.split('/')[2].split('?')[0];
+  assert.match(ok2.location, /\?ok=new$/, 'approved by Jordan: the voucher exists');
+  const img = Buffer.alloc(300, 7).toString('base64');
+  assert.match((await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'send', code, to: 'tom@example.com', lang: 'fr', png: img, pdf: img } })).text, /"ok":true/, 'sent to the client by Jordan');
+  const guest = (await hit(t, '/bon/' + code)).text;
+  assert.doesNotMatch(guest, /name="op" value="use"/, 'a guest cannot use it');
+  assert.doesNotMatch(guest, /Plus d’options/, 'nor see the team options');
+  assert.match((await hit(t, '/bon/' + code, { cookie: ck })).text, /Utiliser ce bon/);
+  await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'use', code } });
+  assert.equal((await V.getVoucher(t.store, code)).usedBy, 'Jordan');
+  assert.equal((await hit(t, '/equipe/equipe', { cookie: ck })).status, 403, 'the team list itself stays with the admins');
+  assert.ok(await enter(t, 'Raoul'), 'Raoul (hello@) logs in by his name');
 });
 
 await ok('pages: send mails the card (PNG + PDF) from bons@, reply-to the team member; refused without the picture', async () => {

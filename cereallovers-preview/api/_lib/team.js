@@ -23,17 +23,27 @@ export async function roster(store, cfg) {
     if (Object.keys(seed).length) await store.hset('team', seed);
     raw = seed;
   }
-  return Object.entries(raw)
+  const list = Object.entries(raw)
     .map(([email, j]) => { try { return { email, ...JSON.parse(j) }; } catch { return null; } })
     .filter(Boolean)
     .sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+  // a list saved before hello@ had a name ("hello@") gets its name now: Raoul
+  for (const m of list) {
+    if (m.name === m.email.split('@')[0] + '@' && nameOf(m.email) !== m.name) {
+      m.name = nameOf(m.email);
+      const { email, ...rest } = m;
+      await store.hset('team', { [email]: JSON.stringify(rest) });
+    }
+  }
+  return list;
 }
 
-// exact first name only ("Laura Lefevre" counts as Laura); "hello" finds hello@
+// exact first name only ("Laura Lefevre" counts as Laura); "hello" still finds hello@ (Raoul)
 export function findByName(list, typed) {
   const first = fold(typed).split(/\s+/)[0].replace(/@$/, '');
   if (first.length < 2) return null;
-  return list.find((m) => fold(m.name).replace(/@$/, '') === first) || null;
+  return list.find((m) => fold(m.name).replace(/@$/, '') === first)
+    || list.find((m) => m.email === 'hello@cereallovers.lu' && first === 'hello') || null;
 }
 
 export async function addMember(store, cfg, { name, email, admin = false }, now = Date.now()) {

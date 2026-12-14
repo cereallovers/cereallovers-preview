@@ -20,7 +20,7 @@ const NAMES = {
   'laura.lefevre@cereallovers.lu': 'Laura',
   'jordan.pompey@cereallovers.lu': 'Jordan',
   'josy@cereallovers.lu': 'Josy',
-  'hello@cereallovers.lu': 'hello@',
+  'hello@cereallovers.lu': 'Raoul',            // hello@ is Raoul (Ivana, 14 Dec 2026)
 };
 // a preview starts with the whole team: its mail goes to Ivana, only login codes reach each person (team.js guardMail)
 const PREVIEW_TEAM = 'ivana.thill@cereallovers.lu,laura.lefevre@cereallovers.lu,jordan.pompey@cereallovers.lu,josy@cereallovers.lu,hello@cereallovers.lu';
@@ -300,7 +300,7 @@ async function post(f, me, d, ip) {
     const r = await block({ ...d, code: c, by, why: f.get('why') });
     return back(r.ok ? '?ok=block' : '');
   }
-  if (!me.admin) return htmlRes(errorPage('Réservé à Ivana et hello@.'), 403);
+  if (!me.admin) return htmlRes(errorPage('Réservé à Ivana et Raoul.'), 403);
   if (op === 'import') {
     const r = await importCodes({ ...d, codes: extractCodes(f.get('codes')), value: valueLabel(f.get('value')), kind: 'course', batch: f.get('batch') || '', by });
     return redirect(`/bon/equipe?added=${r.added.length}&skipped=${r.skipped.length}&bad=${r.bad.length}`);
