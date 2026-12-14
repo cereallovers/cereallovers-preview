@@ -92,6 +92,26 @@ await ok('preview mail: every message goes to ivana.thill@ only, marked with who
   assert.equal(live[0].to, 'client@gmail.com');
 });
 
+await ok('preview login (team test week): the code goes to the person\'s own inbox, nothing else leaves', async () => {
+  const store = memoryStore(), sent = [];
+  const cfg = V.settings({ VERCEL_ENV: 'preview', LEAD_SECRET: 's', VERCEL_BRANCH_URL: 'x-git-workspace.vercel.app', VERCEL_AUTOMATION_BYPASS_SECRET: 'bp' });
+  const send = T.guardMail(async (m) => { sent.push(m); return { id: 'x' }; }, cfg);
+  const r = await T.requestLoginByName({ store, send, cfg, now: T0, name: 'Laura' });
+  assert.equal(r.sent, true);
+  assert.equal(sent[0].to, 'laura.lefevre@cereallovers.lu');
+  assert.doesNotMatch(sent[0].subject, /TEST/);
+  assert.match(flat(sent[0].text), /\d{3} \d{3}/);
+  assert.doesNotMatch(sent[0].html + sent[0].text, /bypass|bp&/);      // the Vercel bypass never leaves Ivana's inbox
+  await T.requestLoginByName({ store, send, cfg, now: T0, name: 'Ivana' });
+  assert.equal(sent[1].to, 'ivana.thill@cereallovers.lu');
+  assert.match(sent[1].html, /x-vercel-protection-bypass=bp/);
+  // a "login" mark on mail for anyone outside the team changes nothing
+  await send({ kind: 'login', to: 'client@gmail.com', cc: 'laura.lefevre@cereallovers.lu', subject: 'x', html: '' });
+  await send({ kind: 'login', to: ['laura.lefevre@cereallovers.lu', 'client@gmail.com'], subject: 'y', html: '' });
+  assert.deepEqual(sent.slice(2).map((m) => m.to), ['ivana.thill@cereallovers.lu', 'ivana.thill@cereallovers.lu']);
+  assert.equal(sent[2].cc, undefined);
+});
+
 await ok('session: 90 days, the whole site path; taken off the roster = out at once', async () => {
   const t = rig();
   const list = await T.roster(t.store, t.cfg);

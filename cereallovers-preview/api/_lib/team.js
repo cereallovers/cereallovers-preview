@@ -1,7 +1,8 @@
 // Who is on the team desk, and how they get in: type your first name, a 6-digit code goes to your
 // @cereallovers.lu address. The list lives in storage (hash "team"), seeded once from the settings
 // (VOUCHER_TEAM on production), so an admin can add Josy or take someone off without a deploy.
-// guardMail: on a preview, every email goes to Ivana only (marked with who it was meant for).
+// guardMail: on a preview, every email goes to Ivana only (marked with who it was meant for),
+// except a team member's login code, which goes to their own @cereallovers.lu inbox (team test week).
 import crypto from 'node:crypto';
 import { nameOf } from './vouchers.js';
 
@@ -69,12 +70,15 @@ export async function logoutEverywhere(store, cfg, email, now) {
   return { ok: true };
 }
 
-// on a preview nothing leaves the building: everything lands in Ivana's inbox
+// on a preview nothing leaves the building: everything lands in Ivana's inbox, except a login code
+// for one team member, which goes to that person's own work address so the team can test
+const TEAM_ADDRESS = /^[a-z0-9._-]+@cereallovers\.lu$/;
 export function guardMail(send, cfg) {
   if (cfg.live) return send;
   return (msg) => {
     const to = (Array.isArray(msg.to) ? msg.to : String(msg.to || '').split(',')).map((s) => s.trim()).filter(Boolean);
-    const { cc, bcc, ...rest } = msg;
+    const { cc, bcc, kind, ...rest } = msg;
+    if (kind === 'login' && to.length === 1 && TEAM_ADDRESS.test(to[0].toLowerCase())) return send({ ...rest, to: to[0] });
     return send({ ...rest, to: TEST_INBOX, subject: `[TEST → ${to.join(', ')}] ${msg.subject || ''}` });
   };
 }
@@ -92,9 +96,10 @@ export async function requestLoginByName({ store, send, cfg, now, name, ip }) {
   await store.hset('login:' + email, { h: mac('login:' + email + ':' + code, cfg.secret), exp: now + 15 * MIN });
   await store.expire('login:' + email, 15 * 60);
   let link = cfg.base ? cfg.base + '/equipe?pour=' + encodeURIComponent(member.name) : '';
-  if (link && cfg.bypass) link += '&x-vercel-protection-bypass=' + cfg.bypass + '&x-vercel-set-bypass-cookie=true';
+  // the Vercel bypass only ever goes to Ivana's own inbox, never to the rest of the team
+  if (link && cfg.bypass && email === TEST_INBOX) link += '&x-vercel-protection-bypass=' + cfg.bypass + '&x-vercel-set-bypass-cookie=true';
   const m = loginMail(member.name, code, link);
-  await send({ from: cfg.from, to: email, subject: m.subject, html: m.html, text: m.text });
+  await send({ from: cfg.from, to: email, subject: m.subject, html: m.html, text: m.text, kind: 'login' });
   return { ok: true, sent: true, member, code };       // code returned for the tests only
 }
 

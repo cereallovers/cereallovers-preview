@@ -22,7 +22,7 @@ const NAMES = {
   'josy@cereallovers.lu': 'Josy',
   'hello@cereallovers.lu': 'hello@',
 };
-// a preview starts with the whole team: its mail all goes to Ivana anyway (team.js guardMail)
+// a preview starts with the whole team: its mail goes to Ivana, only login codes reach each person (team.js guardMail)
 const PREVIEW_TEAM = 'ivana.thill@cereallovers.lu,laura.lefevre@cereallovers.lu,jordan.pompey@cereallovers.lu,josy@cereallovers.lu,hello@cereallovers.lu';
 
 export function settings(env = process.env) {
