@@ -278,4 +278,19 @@ await ok('team list: counts, codes, latest actions; admin can create new codes',
   assert.match(p.text, /Créer de nouveaux codes/);
 });
 
+await ok('team door (Ivana, 14 Dec): www.cereallovers.lu/equipe leads to the team login, and the footer links to it (English and French)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const site = new URL('../../cereallovers-preview/', import.meta.url);
+  const vj = JSON.parse(await readFile(new URL('vercel.json', site), 'utf8'));
+  const r = (vj.redirects || []).find((x) => x.source === '/equipe');
+  assert.ok(r, '/equipe goes somewhere');
+  // test week (15-21 Dec): the test copy; when the team desk goes live this redirect is deleted and /equipe is served here
+  assert.equal(r.destination, 'https://cereallovers-preview-git-workspace-cereal-lovers.vercel.app/equipe');
+  assert.equal(r.permanent, false, 'temporary, so browsers do not remember it');
+  for (const f of ['en.html', 'index.html', 'fr.html']) {
+    const h = await readFile(new URL(f, site), 'utf8');
+    assert.match(h, /<div class="legal">[\s\S]*?<a href="\/equipe">ESPACE &#201;QUIPE<\/a><\/div>/, f + ' footer link');
+  }
+});
+
 console.log(`\n${passed} passed`);

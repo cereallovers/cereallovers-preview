@@ -80,6 +80,11 @@
       "source": "/fr",
       "destination": "/",
       "permanent": false
+    },
+    {
+      "source": "/equipe",
+      "destination": "https://cereallovers-preview-git-workspace-cereal-lovers.vercel.app/equipe",
+      "permanent": false
     }
   ],
   "rewrites": [
