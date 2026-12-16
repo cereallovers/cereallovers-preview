@@ -69,11 +69,15 @@ ${bubbles ? `<div class="bubbles">${bubbles}</div>` : ''}
 <p class="soft small" style="margin-top:22px">Tu as un bon à vérifier ? <a href="/bon">Taper un code</a></p>${demo ? '<p class="soft small">Copie de test : le code arrive chez Ivana, quel que soit le prénom.</p>' : ''}</div>`);
 }
 
-export function codePage(name, { why = '', next = '', demo = false } = {}) {
-  const msg = { wrong: 'Ce n’est pas le bon code. Réessaie.', expired: 'Ce code a expiré. Demande-en un nouveau.', tries: 'Trop d’essais. Demande un nouveau code.' }[why] || '';
+// "hello@cereallovers.lu" → "hel…@cereallovers.lu": enough for the person to know which inbox to open
+const hideAddress = (email) => { const [a, b] = String(email).split('@'); return a.slice(0, 3) + '…@' + b; };
+export function codePage(name, { why = '', next = '', demo = false, to = '' } = {}) {
+  const msg = { wrong: 'Ce n’est pas le bon code. Réessaie.', expired: 'Ce code a expiré. Demande-en un nouveau.', tries: 'Trop d’essais. Demande un nouveau code.',
+    limited: 'Tu as déjà demandé beaucoup de codes : utilise un de ceux que tu as reçus, ou réessaie dans une heure.' }[why] || '';
+  const where = to ? `Un code à 6 chiffres vient de partir vers <b>${esc(hideAddress(to))}</b>.` : 'Si tu es dans l’équipe, un code à 6 chiffres vient de partir vers ton adresse @cereallovers.lu.';
   return layout(null, '', 'Ton code', `<div class="login">
 <h1 class="hello">Regarde tes e-mails, ${esc(name)} ✉️</h1>
-<p class="soft">Si tu es dans l’équipe, un code à 6 chiffres vient de partir vers ton adresse @cereallovers.lu. Il marche 15 minutes.${demo ? ' <b>(Copie de test : il arrive chez Ivana.)</b>' : ''}</p>
+<p class="soft">${where} Il arrive en général en moins d’une minute ; regarde aussi dans les courriers indésirables. Pas besoin d’en redemander : chaque code marche 15 minutes, même si tu en as demandé un autre.${demo ? ' <b>(Copie de test : il arrive chez Ivana.)</b>' : ''}</p>
 ${msg ? `<p class="flash no">${msg}</p>` : ''}
 <form method="post" action="/equipe"><input type="hidden" name="op" value="code"><input type="hidden" name="name" value="${esc(name)}"><input type="hidden" name="next" value="${esc(next)}">
 <input class="six" name="code6" inputmode="numeric" autocomplete="one-time-code" placeholder="000 000" maxlength="7" required autofocus>

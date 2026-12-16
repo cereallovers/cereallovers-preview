@@ -28,11 +28,14 @@ export function rig(env = {}) {
 
 console.log('team desk: the team');
 
-await ok('names: first name found whatever the case, spaces or accents; near misses are not', async () => {
+await ok('names: first name found whatever the case, spaces or accents; a one-letter slip too, if only one person fits', async () => {
   const t = rig();
   const list = await T.roster(t.store, t.cfg);
   for (const typed of ['laura', ' LAURA ', 'Laurà', 'Laura Lefevre']) assert.equal(T.findByName(list, typed)?.email, 'laura.lefevre@cereallovers.lu', typed);
-  for (const typed of ['lauraa', 'bob', '', 'l']) assert.equal(T.findByName(list, typed), null, typed);
+  for (const typed of ['bob', '', 'l', 'lorra', 'x@gmail.com']) assert.equal(T.findByName(list, typed), null, typed);
+  for (const typed of ['lauraa', 'Lara', 'Raul', 'Joradn ', 'hello@cereallovers.lu', ' Laura.Lefevre@CerealLovers.lu ']) assert.ok(T.findByName(list, typed), typed);
+  assert.equal(T.findByName(list, 'Raul').name, 'Raoul');
+  assert.equal(T.findByName(list, 'hello@cereallovers.lu').name, 'Raoul');
   assert.equal(T.findByName(list, 'hello')?.email, 'hello@cereallovers.lu');
 });
 
@@ -43,10 +46,34 @@ await ok('names (Ivana, 16 Dec): Josy is found as Josy or as Jocelyne, the first
   assert.equal(josy?.name, 'Josy');
   assert.equal(josy.admin, true);
   for (const typed of ['Josy', 'jocelyne', 'Jocelyne Rasoanjanahary', ' JOCELYNE ']) assert.equal(T.findByName(list, typed)?.email, 'jocelyne.rasoanjanahary@cereallovers.lu', typed);
-  assert.equal(T.findByName(list, 'Jocelyn'), null);
+  assert.equal(T.findByName(list, 'Jocelyn')?.name, 'Josy');               // one letter off her address
+  assert.equal(T.findByName(list, 'jocelyne.rasoanjanahary@cereallovers.lu')?.name, 'Josy');
   assert.equal(T.findByName(list, 'hello')?.email, 'hello@cereallovers.lu');
   assert.equal(T.findByName(list, 'ivana')?.email, 'ivana.thill@cereallovers.lu');
   assert.equal(list.some((m) => m.email === 'josy@cereallovers.lu'), false);
+});
+
+await ok('codes (Ivana, 16 Dec): asked again because the mail was slow, the first code still works', async () => {
+  const t = rig();
+  const a = await T.requestLoginByName({ ...t.d, name: 'Jordan' });
+  const b = await T.requestLoginByName({ ...t.d, name: 'Jordan' });
+  const c = await T.requestLoginByName({ ...t.d, name: 'Jordan' });
+  assert.equal(new Set([a.code, b.code, c.code]).size, 3, 'three different codes');
+  const email = 'jordan.pompey@cereallovers.lu';
+  assert.equal((await V.checkLogin({ ...t.d, email, code: a.code })).ok, true, 'the first of three still lets him in');
+  assert.equal((await V.checkLogin({ ...t.d, email, code: c.code })).ok, false, 'once in, the other codes are spent');
+  const d = await T.requestLoginByName({ ...t.d, name: 'Jordan' });
+  t.d.now += 16 * 6e4;
+  assert.equal((await V.checkLogin({ ...t.d, email, code: d.code })).why, 'expired', 'after 15 minutes a code is dead');
+});
+
+await ok('codes: only the last three codes count', async () => {
+  const t = rig();
+  const codes = [];
+  for (let i = 0; i < 4; i++) codes.push((await T.requestLoginByName({ ...t.d, name: 'Laura' })).code);
+  const email = 'laura.lefevre@cereallovers.lu';
+  if (!new Set(codes.slice(1)).has(codes[0])) assert.equal((await V.checkLogin({ ...t.d, email, code: codes[0] })).ok, false, 'the fourth pushed the first out');
+  assert.equal((await V.checkLogin({ ...t.d, email, code: codes[1] })).ok, true);
 });
 
 await ok('roster: seeded once from the settings, with names, admins and a colour each; then kept in storage', async () => {
@@ -365,6 +392,17 @@ await ok('team page: when each person last asked for a code and last got in (Iva
   assert.match(row('Jordan'), /Code demandé : aujourd’hui \d\d:\d\d/);
   assert.match(row('Raoul'), /Dernière connexion : jamais/);
   assert.doesNotMatch(row('Raoul'), /Code demandé/);
+});
+
+await ok('pages (Ivana, 16 Dec): the code page says which inbox it went to (hidden in part), that it is quick, and to look in junk mail', async () => {
+  const t = wire(rig());
+  const a = await hit(t, '/equipe', { method: 'POST', form: { op: 'login', name: 'Raoul' } });
+  assert.match(a.text, /hel…@cereallovers\.lu/);
+  assert.doesNotMatch(a.text, /hello@cereallovers\.lu/);
+  assert.match(a.text, /indésirables/);
+  assert.match(a.text, /Pas besoin d’en redemander/);
+  const w = await hit(t, '/equipe', { method: 'POST', form: { op: 'code', name: 'Raoul', code6: '000000' } });
+  assert.match(w.text, /hel…@cereallovers\.lu/);
 });
 
 await ok('pages: generator + list side by side; unpaid → waiting list, paid → the voucher page with its card and QR', async () => {

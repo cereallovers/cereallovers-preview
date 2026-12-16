@@ -61,7 +61,7 @@ export async function handleDesk(request, d) {
   }
   const path = (q.get('p') ?? url.pathname.replace(/^\/(api\/)?equipe\/?/, '')).replace(/\/+$/, '');
   if (!me) {
-    if (q.get('pour')) return html(P.codePage(cap1(q.get('pour')), { demo, next: safeNext(q.get('next')) }));
+    if (q.get('pour')) { const who = T.findByName(list, q.get('pour')); return html(P.codePage(who ? who.name : cap1(q.get('pour')), { demo, next: safeNext(q.get('next')), to: who && who.email })); }
     return html(P.loginPage(list, { demo, next: safeNext(q.get('next')) || (path ? '/equipe/' + path : ''), names: demo || knownPhone(request) }));
   }
   if (path === '') {
@@ -130,13 +130,14 @@ async function post(f, { me, list, d, ip, courses, demo, names }) {
   if (op === 'login') {
     // a name that is not on the team is told so, instead of "look at your e-mails" with nothing sent (Ivana, 16 Dec)
     if (!T.findByName(list, f.name)) return html(P.loginPage(list, { demo, next: safeNext(f.next), bad: `Je ne trouve pas « ${(cap1(f.name) || '?').slice(0, 30)} » dans l’équipe. Tape ton prénom tel qu’il est noté dans l’espace équipe, ou demande à Ivana.` }));
-    await T.requestLoginByName({ ...d, name: f.name, ip });
-    return html(P.codePage(cap1(f.name) || '?', { demo, next: safeNext(f.next) }));
+    const who = T.findByName(list, f.name);
+    const r = await T.requestLoginByName({ ...d, name: f.name, ip });
+    return html(P.codePage(who.name, { demo, next: safeNext(f.next), to: who.email, why: r.limited ? 'limited' : '' }));
   }
   if (op === 'code') {
     const who = T.findByName(list, f.name);
     const r = who ? await V.checkLogin({ ...d, email: who.email, code: f.code6, known: true, ip }) : { ok: false, why: 'wrong' };
-    if (!r.ok) return html(P.codePage(cap1(f.name) || '?', { why: r.why || 'wrong', demo, next: safeNext(f.next) }), 403);
+    if (!r.ok) return html(P.codePage(who ? who.name : cap1(f.name) || '?', { why: r.why || 'wrong', demo, next: safeNext(f.next), to: who && who.email }), 403);
     await d.store.hset('seen:' + who.email, { in: d.now });             // shown on the team page
     return redirect(safeNext(f.next) || '/equipe', [V.sessionCookie(r.session), HI]);
   }

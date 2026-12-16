@@ -4,7 +4,7 @@
 // guardMail: on a preview, every email goes to Ivana only (marked with who it was meant for),
 // except a team member's login code, which goes to their own @cereallovers.lu inbox (team test week).
 import crypto from 'node:crypto';
-import { nameOf } from './vouchers.js';
+import { nameOf, saveLoginCode } from './vouchers.js';
 
 export const TEST_INBOX = 'ivana.thill@cereallovers.lu';
 const COLORS = ['#f05158', '#7eb24f', '#5fc5bf', '#b87490', '#ffb000', '#001ffc', '#ef3936'];
@@ -38,13 +38,29 @@ export async function roster(store, cfg) {
   return list;
 }
 
-// exact first name only ("Laura Lefevre" counts as Laura), or the first name in the address:
-// "Jocelyne" finds Josy (jocelyne.rasoanjanahary@), "hello" finds Raoul (hello@)
+// letters apart, a swap of two neighbours counting as one ("Raul" → Raoul, "Joradn" → Jordan)
+function apart(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+// first name ("Laura Lefevre" counts as Laura), or the first name in the address ("Jocelyne" finds
+// Josy, "hello" finds Raoul), or the whole address; then a one-letter slip if only one person fits.
+// Safe to be forgiving: the code only ever goes to that person's own inbox. (Ivana, 16 Dec)
 export function findByName(list, typed) {
-  const first = fold(typed).split(/\s+/)[0].replace(/@$/, '');
+  const raw = fold(typed);
+  if (raw.includes('@')) return list.find((m) => m.email === raw) || null;
+  const first = raw.split(/\s+/)[0].replace(/@$/, '');
   if (first.length < 2) return null;
-  return list.find((m) => fold(m.name).replace(/@$/, '') === first)
-    || list.find((m) => fold(m.email.split('@')[0].split('.')[0]) === first) || null;
+  const keys = (m) => [fold(m.name).replace(/@$/, ''), fold(m.email.split('@')[0].split('.')[0])];
+  const exact = list.find((m) => keys(m)[0] === first) || list.find((m) => keys(m)[1] === first);
+  if (exact || first.length < 4) return exact || null;
+  const near = list.filter((m) => keys(m).some((k) => k.length >= 4 && apart(k, first) === 1));
+  return near.length === 1 ? near[0] : null;
 }
 
 export async function addMember(store, cfg, { name, email, admin = false }, now = Date.now()) {
@@ -104,8 +120,7 @@ export async function requestLoginByName({ store, send, cfg, now, name, ip }) {
   if ((await store.incrWindow('rl:mail:' + email, 3600)) > 5) return { ok: true, sent: false, limited: true };
   if (ip && (await store.incrWindow('rl:mailip:' + ip, 3600)) > 10) return { ok: true, sent: false, limited: true };
   const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0');
-  await store.hset('login:' + email, { h: mac('login:' + email + ':' + code, cfg.secret), exp: now + 15 * MIN });
-  await store.expire('login:' + email, 15 * 60);
+  await saveLoginCode(store, cfg, email, code, now);
   let link = cfg.base ? cfg.base + '/equipe?pour=' + encodeURIComponent(member.name) : '';
   // the Vercel bypass only ever goes to Ivana's own inbox, never to the rest of the team
   if (link && cfg.bypass && email === TEST_INBOX) link += '&x-vercel-protection-bypass=' + cfg.bypass + '&x-vercel-set-bypass-cookie=true';

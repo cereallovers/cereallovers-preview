@@ -117,14 +117,22 @@ const cookie = (value, maxAge) => `${COOKIE}=${value}; Path=/; Max-Age=${maxAge}
 export const sessionCookie = (value) => cookie(value, 90 * 86400);
 export const clearCookie = () => cookie('', 0);
 
+// a new code does not cancel the ones before it: a slow e-mail makes people ask again, then type
+// the first code they see (Jordan, 14 Dec). The last three codes each work for 15 minutes.
+export async function saveLoginCode(store, cfg, email, code, now) {
+  const o = await store.hgetall('login:' + email);
+  await store.hset('login:' + email, { h: mac('login:' + email + ':' + code, cfg.secret), exp: now + 15 * MIN, h2: o.h || '', exp2: o.exp || 0, h3: o.h2 || '', exp3: o.exp2 || 0 });
+  await store.expire('login:' + email, 15 * 60);
+}
+async function forgetLoginCodes(store, email) { for (const f of ['h', 'h2', 'h3']) await store.hdel('login:' + email, f); }
+
 export async function requestLogin({ store, send, cfg, now, email, ip }) {
   email = String(email || '').trim().toLowerCase();
   if (!cfg.team.includes(email) || !cfg.secret) return { ok: true, sent: false };      // say nothing either way
   if ((await store.incrWindow('rl:mail:' + email, 3600)) > 5) return { ok: true, sent: false, limited: true };
   if (ip && (await store.incrWindow('rl:mailip:' + ip, 3600)) > 10) return { ok: true, sent: false, limited: true };
   const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0');
-  await store.hset('login:' + email, { h: mac('login:' + email + ':' + code, cfg.secret), exp: now + 15 * MIN });
-  await store.expire('login:' + email, 15 * 60);
+  await saveLoginCode(store, cfg, email, code, now);
   let link = cfg.base ? cfg.base + '/bon/equipe?pour=' + encodeURIComponent(email) : '';
   if (link && cfg.bypass) link += '&x-vercel-protection-bypass=' + cfg.bypass + '&x-vercel-set-bypass-cookie=true';
   const m = loginEmail(nameOf(email), code, link);
@@ -138,10 +146,12 @@ export async function checkLogin({ store, cfg, now, email, code, known = false, 
   if (!known && !cfg.team.includes(email)) return { ok: false };
   if (ip && (await store.incrWindow('rl:tryip:' + ip, 15 * 60)) > 12) return { ok: false, why: 'tries' };
   const r = await store.hgetall('login:' + email);
-  if (!r.h || Number(r.exp) < now) return { ok: false, why: 'expired' };
-  if ((await store.incrWindow('rl:try:' + email, 15 * 60)) > 5) { await store.hdel('login:' + email, 'h'); return { ok: false, why: 'tries' }; }
-  if (!same(r.h, mac('login:' + email + ':' + code, cfg.secret))) return { ok: false, why: 'wrong' };
-  await store.hdel('login:' + email, 'h');
+  const live = [['h', 'exp'], ['h2', 'exp2'], ['h3', 'exp3']].filter(([h, e]) => r[h] && Number(r[e]) >= now).map(([h]) => r[h]);
+  if (!live.length) return { ok: false, why: 'expired' };
+  if ((await store.incrWindow('rl:try:' + email, 15 * 60)) > 5) { await forgetLoginCodes(store, email); return { ok: false, why: 'tries' }; }
+  const want = mac('login:' + email + ':' + code, cfg.secret);
+  if (!live.some((h) => same(h, want))) return { ok: false, why: 'wrong' };
+  await forgetLoginCodes(store, email);
   return { ok: true, session: makeSession(email, cfg, now) };
 }
 
