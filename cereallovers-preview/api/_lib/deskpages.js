@@ -272,9 +272,14 @@ export function dayPage(me, { s, day, full = null, bad = '', flash = '', demo })
 }
 
 // ---------- the team (admins) ----------
-export function teamPage(me, { list, bad = '', flash = '', demo }) {
+// when someone last got in, and a code they asked for but have not used since (Ivana, 16 Dec)
+function seenLine(s, now) {
+  const got = Number(s && s.in) || 0, asked = Number(s && s.asked) || 0;
+  return `Dernière connexion : ${got ? ago(got, now) : 'jamais'}${asked > got ? ` · Code demandé : ${ago(asked, now)}` : ''}`;
+}
+export function teamPage(me, { list, seen = {}, now = Date.now(), bad = '', flash = '', demo }) {
   const out = (m) => `<form method="post" action="/equipe" data-sure="Déconnecter tous les téléphones de ${esc(m.name)} ? Il faudra se reconnecter avec un code."><input type="hidden" name="op" value="member-out"><input type="hidden" name="email" value="${esc(m.email)}"><button class="btn light small">Déconnecter partout</button></form>`;
-  const rows = list.map((m) => `<div class="m"><span class="dot" style="background:${esc(m.color)}">${esc(m.name[0])}</span><div><b>${esc(m.name)}</b>${m.admin ? ' · <span class="chip waiting">admin</span>' : ''}<div class="soft small">${esc(m.email)}</div></div>
+  const rows = list.map((m) => `<div class="m"><span class="dot" style="background:${esc(m.color)}">${esc(m.name[0])}</span><div><b>${esc(m.name)}</b>${m.admin ? ' · <span class="chip waiting">admin</span>' : ''}<div class="soft small">${esc(m.email)}</div><div class="soft small seen">${seenLine(seen[m.email], now)}</div></div>
 ${m.email === me.email ? `<span class="soft small">c’est toi</span>${out(m)}` : `${out(m)}<form method="post" action="/equipe" data-sure="Retirer ${esc(m.name)} de l’espace équipe ? Son téléphone sera déconnecté."><input type="hidden" name="op" value="member-del"><input type="hidden" name="email" value="${esc(m.email)}"><button class="btn light small">Retirer</button></form>`}</div>`).join('');
   return layout(me, 'team', 'L’équipe', `${flash ? `<p class="flash">${flash}</p>` : ''}${bad ? `<p class="flash no">${esc(bad)}</p>` : ''}
 <h1 class="hello">L’équipe<small>Qui peut entrer ici. Chacun se connecte avec son prénom et reçoit un code sur son adresse @cereallovers.lu.</small></h1>

@@ -110,6 +110,7 @@ export async function requestLoginByName({ store, send, cfg, now, name, ip }) {
   if (link && cfg.bypass && email === TEST_INBOX) link += '&x-vercel-protection-bypass=' + cfg.bypass + '&x-vercel-set-bypass-cookie=true';
   const m = loginMail(member.name, code, link);
   await send({ from: cfg.from, to: email, subject: m.subject, html: m.html, text: m.text, kind: 'login' });
+  await store.hset('seen:' + email, { asked: now });                     // shown on the team page
   return { ok: true, sent: true, member, code };       // code returned for the tests only
 }
 

@@ -328,11 +328,30 @@ await ok('pages: the door asks your name (team bubbles on a phone used before); 
   assert.match(home.text, /attendent le paiement/);
 });
 
-await ok('pages: an unknown name gets the very same page as a real one, and no e-mail', async () => {
+// Ivana, 16 Dec: a name that is not on the team used to get "look at your e-mails" with nothing sent
+await ok('pages: a name that is not on the team is told so, back at the door, and no e-mail goes out', async () => {
   const t = wire(rig());
-  const a = await hit(t, '/equipe', { method: 'POST', form: { op: 'login', name: 'Bob' } });
-  assert.match(a.text, /Regarde tes e-mails, Bob/);
+  const a = await hit(t, '/equipe', { method: 'POST', form: { op: 'login', name: 'Jocelyn' } });
+  assert.doesNotMatch(a.text, /Regarde tes e-mails/);
+  assert.match(a.text, /Je ne trouve pas « Jocelyn » dans l’équipe/);
+  assert.match(a.text, /Salut ! C’est qui/);
   assert.equal(t.sent.length, 0);
+});
+
+await ok('team page: when each person last asked for a code and last got in (Ivana, 16 Dec)', async () => {
+  const t = wire(rig());
+  await enter(t, 'Laura');                                                     // asked + got in
+  await hit(t, '/equipe', { method: 'POST', form: { op: 'login', name: 'Jordan' } });   // asked, never typed it
+  const ck = await enter(t, 'Ivana');
+  t.d.now = T0 + 3 * 3600e3;
+  const page = await hit(t, '/equipe/equipe', { cookie: ck });
+  const row = (n) => page.text.split('<div class="m">').find((r) => r.includes('<b>' + n + '</b>')) || '';
+  assert.match(row('Laura'), /Dernière connexion : aujourd’hui \d\d:\d\d/);
+  assert.doesNotMatch(row('Laura'), /Code demandé/);                          // used it: nothing pending
+  assert.match(row('Jordan'), /Dernière connexion : jamais/);
+  assert.match(row('Jordan'), /Code demandé : aujourd’hui \d\d:\d\d/);
+  assert.match(row('Raoul'), /Dernière connexion : jamais/);
+  assert.doesNotMatch(row('Raoul'), /Code demandé/);
 });
 
 await ok('pages: generator + list side by side; unpaid → waiting list, paid → the voucher page with its card and QR', async () => {

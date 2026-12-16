@@ -78,7 +78,9 @@ export async function handleDesk(request, d) {
   if (path === 'equipe') {
     if (!me.admin) return html(P.deskError(me, 'Réservé aux admins.'), 403);
     const imp = q.get('ok') === 'import' ? `${Number(q.get('added')) || 0} code(s) ajouté(s) au stock${Number(q.get('skipped')) ? ` · ${Number(q.get('skipped'))} déjà là` : ''}${Number(q.get('nbad')) ? ` · ${Number(q.get('nbad'))} illisible(s)` : ''}.` : '';
-    return html(P.teamPage(me, { list, demo, flash: imp || (q.get('ok') ? 'C’est fait ✓' : ''), bad: WHY[q.get('bad')] || '' }));
+    const seen = {};
+    (await d.store.hgetallMany(list.map((x) => 'seen:' + x.email))).forEach((s, i) => { seen[list[i].email] = s; });
+    return html(P.teamPage(me, { list, seen, now: d.now, demo, flash: imp || (q.get('ok') ? 'C’est fait ✓' : ''), bad: WHY[q.get('bad')] || '' }));
   }
   return html(P.deskError(me, 'Cette page n’existe pas.'), 404);
 }
@@ -126,6 +128,8 @@ export async function voucherView(d, me, code, q, extra = {}) {
 async function post(f, { me, list, d, ip, courses, demo, names }) {
   const op = f.op || '';
   if (op === 'login') {
+    // a name that is not on the team is told so, instead of "look at your e-mails" with nothing sent (Ivana, 16 Dec)
+    if (!T.findByName(list, f.name)) return html(P.loginPage(list, { demo, next: safeNext(f.next), bad: `Je ne trouve pas « ${(cap1(f.name) || '?').slice(0, 30)} » dans l’équipe. Tape ton prénom tel qu’il est noté dans l’espace équipe, ou demande à Ivana.` }));
     await T.requestLoginByName({ ...d, name: f.name, ip });
     return html(P.codePage(cap1(f.name) || '?', { demo, next: safeNext(f.next) }));
   }
@@ -133,6 +137,7 @@ async function post(f, { me, list, d, ip, courses, demo, names }) {
     const who = T.findByName(list, f.name);
     const r = who ? await V.checkLogin({ ...d, email: who.email, code: f.code6, known: true, ip }) : { ok: false, why: 'wrong' };
     if (!r.ok) return html(P.codePage(cap1(f.name) || '?', { why: r.why || 'wrong', demo, next: safeNext(f.next) }), 403);
+    await d.store.hset('seen:' + who.email, { in: d.now });             // shown on the team page
     return redirect(safeNext(f.next) || '/equipe', [V.sessionCookie(r.session), HI]);
   }
   if (op === 'logout') return redirect('/equipe', V.clearCookie());
