@@ -417,6 +417,23 @@ await ok('test copy wording (16 Dec): it never says a login code goes to Ivana, 
   assert.equal(t.sent.at(-1).to, 'hello@cereallovers.lu', 'and it really does go to his own inbox');
 });
 
+await ok('code e-mail (Ivana, 16 Dec): one big button to our site, which opens the code box already filled in', async () => {
+  const t = wire(rig());
+  await hit(t, '/equipe', { method: 'POST', form: { op: 'login', name: 'Raoul' } });
+  const m = t.sent.at(-1), code = m.subject.replace(/\D/g, '');
+  const href = (m.html.match(/<a href="([^"]+)"[^>]*>Entrer dans l’espace équipe<\/a>/) || [])[1] || '';
+  assert.equal(href, 'https://www.cereallovers.lu/equipe?pour=Raoul#c=' + code, 'the button: our own address, his name, the code after #');
+  assert.doesNotMatch(m.html + m.text, /vercel\.app|claude\.ai/);
+  assert.match(m.text, /Pour entrer, ouvre ce lien :\nhttps:\/\/www\.cereallovers\.lu\/equipe\?pour=Raoul#c=\d{6}/);
+  assert.match(m.text, /Ou tape ce code : \d{3} \d{3}/);
+  const page = await hit(t, '/equipe?pour=Raoul');                          // what the button opens
+  assert.match(page.text, /Regarde tes e-mails, Raoul/);
+  assert.match(page.text, /class="six"/);
+  const js = readFileSync(new URL('../../cereallovers-preview/desk/desk.js', import.meta.url), 'utf8');
+  assert.match(js, /location\.hash/);
+  assert.match(js, /replaceState/, 'and the code is wiped from the address bar');
+});
+
 await ok('pages: generator + list side by side; unpaid → waiting list, paid → the voucher page with its card and QR', async () => {
   const t = wire(rig());
   const ck = await enter(t);

@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import { nameOf, saveLoginCode } from './vouchers.js';
 
 export const TEST_INBOX = 'ivana.thill@cereallovers.lu';
+export const TEAM_DOOR = 'https://www.cereallovers.lu/equipe';
 const COLORS = ['#f05158', '#7eb24f', '#5fc5bf', '#b87490', '#ffb000', '#001ffc', '#ef3936'];
 const MIN = 6e4;
 
@@ -121,24 +122,32 @@ export async function requestLoginByName({ store, send, cfg, now, name, ip }) {
   if (ip && (await store.incrWindow('rl:mailip:' + ip, 3600)) > 10) return { ok: true, sent: false, limited: true };
   const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0');
   await saveLoginCode(store, cfg, email, code, now);
-  let link = cfg.base ? cfg.base + '/equipe?pour=' + encodeURIComponent(member.name) : '';
+  // the button in the e-mail: our own address (during the test week www.cereallovers.lu/equipe forwards
+  // to the test copy), the name, and the code after "#" so the page fills it in (Ivana, 16 Dec: no
+  // vercel.app links for the team). The part after "#" never reaches a server log.
+  let link = TEAM_DOOR + '?pour=' + encodeURIComponent(member.name);
   // the Vercel bypass only ever goes to Ivana's own inbox, never to the rest of the team
-  if (link && cfg.bypass && email === TEST_INBOX) link += '&x-vercel-protection-bypass=' + cfg.bypass + '&x-vercel-set-bypass-cookie=true';
+  if (cfg.bypass && email === TEST_INBOX) link += '&x-vercel-protection-bypass=' + cfg.bypass + '&x-vercel-set-bypass-cookie=true';
+  link += '#c=' + code;
   const m = loginMail(member.name, code, link);
   await send({ from: cfg.from, to: email, subject: m.subject, html: m.html, text: m.text, kind: 'login' });
   await store.hset('seen:' + email, { asked: now });                     // shown on the team page
   return { ok: true, sent: true, member, code };       // code returned for the tests only
 }
 
+// for people who are not at ease with phones: one big button that opens the page with the code
+// already in the box; the code itself below, for anyone who prefers to type it
 function loginMail(name, code, link) {
   const c = code.slice(0, 3) + ' ' + code.slice(3);
   return {
     subject: `${c} · ton code pour l'espace équipe`,
-    text: `Salut ${name} !\n\nTon code : ${c}\nIl marche 15 minutes.${link ? '\n\nOu ouvre : ' + link : ''}\n\nCe n'est pas toi ? Ignore ce message.`,
-    html: `<div style="font:17px/1.5 Helvetica,Arial,sans-serif;color:#191919;max-width:440px">
-<p style="font-size:22px;margin:0 0 6px">Salut ${name} ☕</p><p style="margin:0 0 14px">Ton code pour l'espace équipe :</p>
-<p style="font:700 40px/1 Helvetica,Arial,sans-serif;letter-spacing:.12em;background:#e8ff3a;display:inline-block;padding:14px 18px;border-radius:14px;margin:0">${c}</p>
-<p style="color:#555;font-size:15px">Il marche 15 minutes.${link ? ` <a href="${link}" style="color:#001ffc">Ouvrir l'espace équipe</a>` : ''}</p>
+    text: `Salut ${name} !\n\nPour entrer, ouvre ce lien :\n${link}\n\nOu tape ce code : ${c}\nIl marche 15 minutes.\n\nCe n'est pas toi ? Ignore ce message.`,
+    html: `<div style="font:17px/1.5 Helvetica,Arial,sans-serif;color:#000;max-width:440px">
+<p style="font-size:22px;margin:0 0 16px">Salut ${name} ☕</p>
+<p style="margin:0 0 22px"><a href="${link}" style="display:inline-block;background:#000;color:#fff;font:700 20px/1 Helvetica,Arial,sans-serif;padding:18px 26px;border-radius:30px;text-decoration:none">Entrer dans l’espace équipe</a></p>
+<p style="margin:0 0 8px;color:#555;font-size:15px">Ou tape ce code :</p>
+<p style="font:700 34px/1 Helvetica,Arial,sans-serif;letter-spacing:.12em;background:#e8ff3a;display:inline-block;padding:12px 16px;border-radius:14px;margin:0">${c}</p>
+<p style="color:#555;font-size:15px">Il marche 15 minutes.</p>
 <p style="color:#999;font-size:13px">Ce n'est pas toi ? Ignore ce message, rien ne se passe.</p></div>`,
   };
 }

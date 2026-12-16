@@ -300,6 +300,15 @@
 
   // login: the bubbles light up as you type your name
   function login() {
+    // the button in the code e-mail opens /equipe?pour=Name#c=123456: put the code in the box,
+    // then take it out of the address bar
+    var six = document.querySelector('input.six'), m = location.hash.match(/c=(\d{6})/);
+    if (six && m) {
+      six.value = m[1].slice(0, 3) + ' ' + m[1].slice(3);
+      history.replaceState(null, '', location.pathname + location.search);
+      var go = six.form && six.form.querySelector('button');
+      if (go) go.focus();
+    }
     var input = document.getElementById('who');
     if (!input) return;
     var fold = function (s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase(); };
