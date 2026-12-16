@@ -52,10 +52,11 @@ await ok('codes: normalized from what people type, never with 0/O/1/I/L', async 
 
 await ok('settings: a preview starts with the whole team (its mail all goes to Ivana); production the four team addresses', async () => {
   const p = V.settings({ VERCEL_ENV: 'preview', LEAD_SECRET: 's' });
-  assert.deepEqual(p.team, ['ivana.thill@cereallovers.lu', 'laura.lefevre@cereallovers.lu', 'jordan.pompey@cereallovers.lu', 'josy@cereallovers.lu', 'hello@cereallovers.lu']);
+  assert.deepEqual(p.team, ['ivana.thill@cereallovers.lu', 'laura.lefevre@cereallovers.lu', 'jordan.pompey@cereallovers.lu', 'jocelyne.rasoanjanahary@cereallovers.lu', 'hello@cereallovers.lu']);
   const l = V.settings({ VERCEL_ENV: 'production', LEAD_SECRET: 's' });
   assert.ok(l.team.includes('laura.lefevre@cereallovers.lu') && l.team.includes('jordan.pompey@cereallovers.lu') && l.team.includes('hello@cereallovers.lu'));
-  assert.deepEqual(l.admins, ['ivana.thill@cereallovers.lu', 'hello@cereallovers.lu']);
+  assert.ok(l.team.includes('jocelyne.rasoanjanahary@cereallovers.lu'));
+  assert.deepEqual(l.admins, ['ivana.thill@cereallovers.lu', 'jocelyne.rasoanjanahary@cereallovers.lu', 'hello@cereallovers.lu']);
 });
 
 await ok('team login: code by email, wrong code refused, right code sets the phone cookie', async () => {

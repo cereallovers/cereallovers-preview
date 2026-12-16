@@ -36,17 +36,30 @@ await ok('names: first name found whatever the case, spaces or accents; near mis
   assert.equal(T.findByName(list, 'hello')?.email, 'hello@cereallovers.lu');
 });
 
+await ok('names (Ivana, 16 Dec): Josy is found as Josy or as Jocelyne, the first name in her address', async () => {
+  const t = rig({ VERCEL_ENV: 'preview', VOUCHER_TEAM: '' });
+  const list = await T.roster(t.store, t.cfg);
+  const josy = list.find((m) => m.email === 'jocelyne.rasoanjanahary@cereallovers.lu');
+  assert.equal(josy?.name, 'Josy');
+  assert.equal(josy.admin, true);
+  for (const typed of ['Josy', 'jocelyne', 'Jocelyne Rasoanjanahary', ' JOCELYNE ']) assert.equal(T.findByName(list, typed)?.email, 'jocelyne.rasoanjanahary@cereallovers.lu', typed);
+  assert.equal(T.findByName(list, 'Jocelyn'), null);
+  assert.equal(T.findByName(list, 'hello')?.email, 'hello@cereallovers.lu');
+  assert.equal(T.findByName(list, 'ivana')?.email, 'ivana.thill@cereallovers.lu');
+  assert.equal(list.some((m) => m.email === 'josy@cereallovers.lu'), false);
+});
+
 await ok('roster: seeded once from the settings, with names, admins and a colour each; then kept in storage', async () => {
   const t = rig();
   const list = await T.roster(t.store, t.cfg);
   assert.deepEqual(list.map((m) => m.name), ['Ivana', 'Laura', 'Jordan', 'Raoul']);
   assert.deepEqual(list.filter((m) => m.admin).map((m) => m.name), ['Ivana', 'Raoul']);
   assert.ok(list.every((m) => /^#[0-9a-f]{6}$/i.test(m.color)));
-  await T.addMember(t.store, t.cfg, { name: 'Josy', email: 'Josy@CerealLovers.lu ' });
+  await T.addMember(t.store, t.cfg, { name: 'Josy', email: 'Jocelyne.Rasoanjanahary@CerealLovers.lu ' });
   await T.removeMember(t.store, t.cfg, 'jordan.pompey@cereallovers.lu');
   const after = await T.roster(t.store, t.cfg);
   assert.deepEqual(after.map((m) => m.name), ['Ivana', 'Laura', 'Raoul', 'Josy']);
-  assert.equal(after.find((m) => m.name === 'Josy').email, 'josy@cereallovers.lu');
+  assert.equal(after.find((m) => m.name === 'Josy').email, 'jocelyne.rasoanjanahary@cereallovers.lu');
 });
 
 await ok('roster: a preview starts with the whole team (Josy too) so Ivana can try every name', async () => {
@@ -467,7 +480,7 @@ await ok('pages: admins only for the team page; other sites cannot press buttons
   assert.equal((await hit(t, '/equipe/equipe', { cookie: ck })).status, 403);
   const iv = await enter(t, 'Ivana');
   assert.match((await hit(t, '/equipe/equipe', { cookie: iv })).text, /Ajouter quelqu’un/);
-  const add = await hit(t, '/equipe', { method: 'POST', cookie: iv, form: { op: 'member-add', name: 'Josy', email: 'josy@cereallovers.lu' } });
+  const add = await hit(t, '/equipe', { method: 'POST', cookie: iv, form: { op: 'member-add', name: 'Josy', email: 'jocelyne.rasoanjanahary@cereallovers.lu' } });
   assert.equal(add.location, '/equipe/equipe?ok=1');
   assert.ok((await T.roster(t.store, t.cfg)).some((m) => m.name === 'Josy'));
   const x = await hit(t, '/equipe', { method: 'POST', cookie: ck, origin: 'https://evil.example', form: { op: 'create', ...FORM, seen: '1' } });

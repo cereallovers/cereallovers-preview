@@ -14,16 +14,16 @@ const DAY = 864e5, MIN = 6e4;
 const COOKIE = 'cl_team';
 const TZ = 'Europe/Luxembourg';
 
-const DEFAULT_TEAM = 'ivana.thill@cereallovers.lu,laura.lefevre@cereallovers.lu,jordan.pompey@cereallovers.lu,hello@cereallovers.lu';
+const DEFAULT_TEAM = 'ivana.thill@cereallovers.lu,laura.lefevre@cereallovers.lu,jordan.pompey@cereallovers.lu,jocelyne.rasoanjanahary@cereallovers.lu,hello@cereallovers.lu';
 const NAMES = {
   'ivana.thill@cereallovers.lu': 'Ivana',
   'laura.lefevre@cereallovers.lu': 'Laura',
   'jordan.pompey@cereallovers.lu': 'Jordan',
-  'josy@cereallovers.lu': 'Josy',
+  'jocelyne.rasoanjanahary@cereallovers.lu': 'Josy',      // Josy = Jocelyne, the manager (Ivana, 16 Dec 2026)
   'hello@cereallovers.lu': 'Raoul',            // hello@ is Raoul (Ivana, 14 Dec 2026)
 };
 // a preview starts with the whole team: its mail goes to Ivana, only login codes reach each person (team.js guardMail)
-const PREVIEW_TEAM = 'ivana.thill@cereallovers.lu,laura.lefevre@cereallovers.lu,jordan.pompey@cereallovers.lu,josy@cereallovers.lu,hello@cereallovers.lu';
+const PREVIEW_TEAM = 'ivana.thill@cereallovers.lu,laura.lefevre@cereallovers.lu,jordan.pompey@cereallovers.lu,jocelyne.rasoanjanahary@cereallovers.lu,hello@cereallovers.lu';
 
 export function settings(env = process.env) {
   const prod = env.VERCEL_ENV === 'production';
@@ -32,7 +32,7 @@ export function settings(env = process.env) {
     live: prod,
     // the first team list; after that the list lives in storage (team.js)
     team: list(env.VOUCHER_TEAM || (prod ? DEFAULT_TEAM : PREVIEW_TEAM)),
-    admins: list(env.VOUCHER_ADMINS || 'ivana.thill@cereallovers.lu,hello@cereallovers.lu'),
+    admins: list(env.VOUCHER_ADMINS || 'ivana.thill@cereallovers.lu,jocelyne.rasoanjanahary@cereallovers.lu,hello@cereallovers.lu'),
     secret: env.LEAD_SECRET || '',
     cron: env.CRON_SECRET || '',
     from: env.MAIL_FROM_VOUCHERS || 'Cereal Lovers <bons@cereallovers.lu>',

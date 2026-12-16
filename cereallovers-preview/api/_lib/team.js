@@ -38,12 +38,13 @@ export async function roster(store, cfg) {
   return list;
 }
 
-// exact first name only ("Laura Lefevre" counts as Laura); "hello" still finds hello@ (Raoul)
+// exact first name only ("Laura Lefevre" counts as Laura), or the first name in the address:
+// "Jocelyne" finds Josy (jocelyne.rasoanjanahary@), "hello" finds Raoul (hello@)
 export function findByName(list, typed) {
   const first = fold(typed).split(/\s+/)[0].replace(/@$/, '');
   if (first.length < 2) return null;
   return list.find((m) => fold(m.name).replace(/@$/, '') === first)
-    || list.find((m) => m.email === 'hello@cereallovers.lu' && first === 'hello') || null;
+    || list.find((m) => fold(m.email.split('@')[0].split('.')[0]) === first) || null;
 }
 
 export async function addMember(store, cfg, { name, email, admin = false }, now = Date.now()) {
