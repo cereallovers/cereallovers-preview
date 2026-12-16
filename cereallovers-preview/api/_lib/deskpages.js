@@ -52,7 +52,7 @@ function layout(me, tab, title, body, { party = false, demo = false } = {}) {
 <header class="top"><div class="in"><a class="logo" href="/equipe"><img src="/el/logo.svg" alt="Cereal Lovers"><span>Espace équipe</span></a>
 <nav class="nav">${nav}</nav>${me ? `<div class="me"><span class="dot" style="background:${esc(me.color)}">${esc(me.name[0] || '?')}</span><span class="nm">${esc(me.name)}</span>
 <form method="post" action="/equipe"><input type="hidden" name="op" value="logout"><button>sortir</button></form></div>` : ''}</div></header>
-<main class="wrap">${demo ? '<p class="flash" style="background:#fff">Copie de test : tous les e-mails partent chez Ivana, rien n’est réel.</p>' : ''}${body}</main></body></html>`;
+<main class="wrap">${demo ? '<p class="flash" style="background:#fff">Copie de test : rien n’est réel. Les e-mails aux clients partent chez Ivana ; ton code de connexion, lui, arrive chez toi.</p>' : ''}${body}</main></body></html>`;
 }
 
 // ---------- login: type your first name ----------
@@ -66,7 +66,7 @@ ${bad ? `<p class="flash no">${esc(bad)}</p>` : ''}
 <input class="who" id="who" name="name" placeholder="ton prénom" autocomplete="given-name" autocapitalize="words" required autofocus>
 ${bubbles ? `<div class="bubbles">${bubbles}</div>` : ''}
 <button class="btn wide">Recevoir mon code ✉️</button></form>
-<p class="soft small" style="margin-top:22px">Tu as un bon à vérifier ? <a href="/bon">Taper un code</a></p>${demo ? '<p class="soft small">Copie de test : le code arrive chez Ivana, quel que soit le prénom.</p>' : ''}</div>`);
+<p class="soft small" style="margin-top:22px">Tu as un bon à vérifier ? <a href="/bon">Taper un code</a></p>${demo ? '<p class="soft small">Copie de test : rien n’est réel, mais ton code arrive dans ta propre boîte @cereallovers.lu.</p>' : ''}</div>`);
 }
 
 // "hello@cereallovers.lu" → "hel…@cereallovers.lu": enough for the person to know which inbox to open
@@ -77,7 +77,7 @@ export function codePage(name, { why = '', next = '', demo = false, to = '' } = 
   const where = to ? `Un code à 6 chiffres vient de partir vers <b>${esc(hideAddress(to))}</b>.` : 'Si tu es dans l’équipe, un code à 6 chiffres vient de partir vers ton adresse @cereallovers.lu.';
   return layout(null, '', 'Ton code', `<div class="login">
 <h1 class="hello">Regarde tes e-mails, ${esc(name)} ✉️</h1>
-<p class="soft">${where} Il arrive en général en moins d’une minute ; regarde aussi dans les courriers indésirables. Pas besoin d’en redemander : chaque code marche 15 minutes, même si tu en as demandé un autre.${demo ? ' <b>(Copie de test : il arrive chez Ivana.)</b>' : ''}</p>
+<p class="soft">${where} Il arrive en général en moins d’une minute ; regarde aussi dans les courriers indésirables. Pas besoin d’en redemander : chaque code marche 15 minutes, même si tu en as demandé un autre.${demo ? ' <b>(Copie de test : rien n’est réel, mais ce code arrive bien chez toi.)</b>' : ''}</p>
 ${msg ? `<p class="flash no">${msg}</p>` : ''}
 <form method="post" action="/equipe"><input type="hidden" name="op" value="code"><input type="hidden" name="name" value="${esc(name)}"><input type="hidden" name="next" value="${esc(next)}">
 <input class="six" name="code6" inputmode="numeric" autocomplete="one-time-code" placeholder="000 000" maxlength="7" required autofocus>

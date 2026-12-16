@@ -405,6 +405,18 @@ await ok('pages (Ivana, 16 Dec): the code page says which inbox it went to (hidd
   assert.match(w.text, /hel…@cereallovers\.lu/);
 });
 
+await ok('test copy wording (16 Dec): it never says a login code goes to Ivana, because each person gets their own', async () => {
+  const t = wire(rig({ VERCEL_ENV: 'preview', VOUCHER_TEAM: '' }));
+  const door = await hit(t, '/equipe');
+  const code = await hit(t, '/equipe', { method: 'POST', form: { op: 'login', name: 'Raoul' } });
+  for (const page of [door.text, code.text]) {
+    assert.doesNotMatch(page, /code arrive chez Ivana|il arrive chez Ivana|tous les e-mails partent chez Ivana/);
+    assert.match(page, /Copie de test/);
+  }
+  assert.match(door.text, /ton code arrive dans ta propre boîte/);
+  assert.equal(t.sent.at(-1).to, 'hello@cereallovers.lu', 'and it really does go to his own inbox');
+});
+
 await ok('pages: generator + list side by side; unpaid → waiting list, paid → the voucher page with its card and QR', async () => {
   const t = wire(rig());
   const ck = await enter(t);
