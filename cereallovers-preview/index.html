@@ -140,21 +140,6 @@ h2{font-size:clamp(44px,7.4vw,108px)}
 .cta.hide{opacity:0;scale:.5;pointer-events:none}
 @keyframes spin{to{rotate:360deg}}
 
-/* the café, as sound: murmur recorded in the shop, only when someone asks for it */
-.amb{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:45;display:inline-flex;align-items:center;gap:9px;
-  min-height:44px;padding:0 15px 0 12px;border:2px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);
-  font:700 10.5px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;rotate:-3deg;transition:background .15s}
-.amb:hover{background:var(--acid)}
-.amb.on{background:var(--acid)}
-.amb .eq{display:inline-flex;align-items:flex-end;gap:2px;height:14px}
-.amb .eq i{display:block;width:3px;height:5px;background:currentColor}
-.amb.on .eq i{animation:eq .9s ease-in-out infinite}
-.amb.on .eq i:nth-child(2){animation-delay:-.3s} .amb.on .eq i:nth-child(3){animation-delay:-.6s}
-@keyframes eq{0%,100%{height:4px}50%{height:14px}}
-.amb .w2{display:none}
-.amb.on .w1{display:none}
-.amb.on .w2{display:inline}
-
 /* ====== L'ACADÉMIE ====== */
 #s1{background:var(--gold);padding:104px 0 0}
 .hero{position:relative;z-index:6;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);gap:34px;padding-bottom:64px}
@@ -506,15 +491,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
   background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.75) 0 2px,transparent 3px),var(--pc,var(--red));
   box-shadow:0 0 0 1.5px var(--ink),0 4px 0 rgba(0,0,0,.35)}
 .phone{position:relative;background:#111;overflow:hidden}
-.phone video{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;cursor:pointer}
-.snd{position:absolute;left:8px;bottom:8px;z-index:2;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 11px;
-  border:2px solid var(--ink);background:var(--acid);color:var(--ink);font:700 10px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;
-  cursor:pointer;rotate:-2deg}
-.snd.on{background:var(--marker);color:#fff}
-.snd svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.snd .w2{display:none}
-.snd.on .w1{display:none}
-.snd.on .w2{display:inline}
+.phone video{display:block;width:100%;aspect-ratio:9/16;object-fit:cover}
 .live{position:absolute;right:8px;top:8px;z-index:2;background:var(--red);color:#fff;font:700 9.5px/1 var(--sans);letter-spacing:.14em;
   text-transform:uppercase;padding:5px 7px 4px}
 .live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;margin-right:6px;vertical-align:0;animation:blink 1.2s steps(2) infinite}
@@ -695,7 +672,6 @@ h2{font-size:clamp(44px,7.4vw,108px)}
   .navr{order:2}
   .pins{columns:2;column-gap:16px;margin-top:40px}
   .pin{margin-bottom:30px}
-  .snd{font-size:9px;letter-spacing:.06em;padding:0 8px;min-height:36px;left:6px;bottom:6px}
   .soc{gap:9px;padding:12px 10px 10px}
   .soc .ico{width:28px;height:28px}
   .soc span span{font-size:19px}
@@ -707,7 +683,6 @@ h2{font-size:clamp(44px,7.4vw,108px)}
   .note input[type=text],.note input[type=email]{font-size:27px}
   .chip span{font-size:23px}
   .cta{width:96px;height:96px;right:10px}
-  .amb{left:10px;min-height:40px;padding:0 12px 0 10px;font-size:9.5px;letter-spacing:.08em}
   .ctasplat{right:-62px;bottom:-62px;width:220px;height:220px}
   .ck{grid-template-columns:1fr 1fr}
   .tk{padding:14px 12px 12px}
@@ -722,7 +697,6 @@ h2{font-size:clamp(44px,7.4vw,108px)}
   .wob{animation:none}
   .ck .sil img{animation:none}
   .live::before{animation:none}
-  .amb.on .eq i{animation:none;height:10px}
   .cta svg,.stamp svg,.tick .tr{animation:none}
   .pop{opacity:1;scale:1;rotate:0deg;transition:none}
   .dr path{stroke-dashoffset:0;transition:none}
@@ -921,8 +895,6 @@ h2{font-size:clamp(44px,7.4vw,108px)}
   <i aria-hidden="true"></i>
 </a>
 
-<button class="amb" id="amb" type="button" aria-pressed="false"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="w1">café sound</span><span class="w2">sound off</span></button>
-<audio id="ambA" src="snd/cafe.m4a" loop preload="none"></audio>
 
 <div class="page" id="page">
 <div id="spine" aria-hidden="true"></div>
@@ -1286,18 +1258,16 @@ h2{font-size:clamp(44px,7.4vw,108px)}
     <div class="wl-head">
       <div><p class="eye">THE WALL &#183; PEOPLE, MOMENTS, YOU</p>
         <h2 style="margin-top:14px">The <span class="ring">wall.<svg class="sc dr" viewBox="0 0 460 400" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M 376 52 C 270 -4 65 11 30 169 C -9 344 164 399 338 358 C 467 330 474 124 376 52 M 375 54 C 277 19 88 11 47 147 C 6 294 115 387 293 371"/></svg></span></h2></div>
-      <p class="hand">real people. real mornings. sound on.<br>post your cup, tag <b>@cerealloves</b>, and we pin our favourites right here.</p>
+      <p class="hand">real people. real mornings.<br>post your cup, tag <b>@cerealloves</b>, and we pin our favourites right here.</p>
     </div>
     <div class="pins">
       <figure class="pin snap" style="--rot:-2.5deg;--pc:var(--red)"><span class="tack" aria-hidden="true"></span>
         <div class="phone"><span class="live">live</span>
-          <video src="img/b2/live/team.mp4" data-poster="img/b2/live/team.webp" muted loop playsinline preload="none" aria-label="Video: our team behind the bar"></video>
-          <button class="snd" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z"/><path class="w1" d="M17 9.5 L21.5 14 M21.5 9.5 L17 14"/><path class="w2" d="M16.5 9 C18 10.5 18 13.5 16.5 15 M19 6.5 C22 9.5 22 14.5 19 17.5"/></svg><span class="w1">tap for sound</span><span class="w2">sound off</span></button></div>
+          <video src="img/b2/live/team.mp4" data-poster="img/b2/live/team.webp" muted loop playsinline preload="none" aria-label="Video: our team behind the bar"></video></div>
         <figcaption>behind the bar. live.</figcaption></figure>
       <figure class="pin snap" style="--rot:1.8deg;--pc:var(--acid)"><span class="tack" aria-hidden="true"></span>
         <div class="phone"><span class="live">live</span>
-          <video src="img/b2/live/latte-green.mp4" data-poster="img/b2/live/latte-green.webp" muted loop playsinline preload="none" aria-label="Video: Laura pours green latte art onto a pink latte"></video>
-          <button class="snd" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z"/><path class="w1" d="M17 9.5 L21.5 14 M21.5 9.5 L17 14"/><path class="w2" d="M16.5 9 C18 10.5 18 13.5 16.5 15 M19 6.5 C22 9.5 22 14.5 19 17.5"/></svg><span class="w1">tap for sound</span><span class="w2">sound off</span></button></div>
+          <video src="img/b2/live/latte-green.mp4" data-poster="img/b2/live/latte-green.webp" muted loop playsinline preload="none" aria-label="Video: Laura pours green latte art onto a pink latte"></video></div>
         <figcaption>pink, then green. laura pours.</figcaption></figure>
       <figure class="pin snap" style="--rot:2deg;--pc:var(--acid)"><span class="tack" aria-hidden="true"></span>
         <img src="img/b2/wall/crew.webp" alt="A barista with a cup under the Cereal Lovers logo, making a peace sign" loading="lazy"><figcaption>the morning crew</figcaption></figure>
@@ -1305,8 +1275,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
         <img src="img/b2/wall/cucumber.webp" alt="A team member slicing cucumber in blue gloves at the bar" loading="lazy"><figcaption>cucumber o&#8217;clock. gloves on.</figcaption></figure>
       <figure class="pin snap" style="--rot:-1.5deg;--pc:var(--marker)"><span class="tack" aria-hidden="true"></span>
         <div class="phone"><span class="live">live</span>
-          <video src="img/b2/live/walnut.mp4" data-poster="img/b2/live/walnut.webp" muted loop playsinline preload="none" aria-label="Video: the walnut caramel bar on the counter"></video>
-          <button class="snd" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z"/><path class="w1" d="M17 9.5 L21.5 14 M21.5 9.5 L17 14"/><path class="w2" d="M16.5 9 C18 10.5 18 13.5 16.5 15 M19 6.5 C22 9.5 22 14.5 19 17.5"/></svg><span class="w1">tap for sound</span><span class="w2">sound off</span></button></div>
+          <video src="img/b2/live/walnut.mp4" data-poster="img/b2/live/walnut.webp" muted loop playsinline preload="none" aria-label="Video: the walnut caramel bar on the counter"></video></div>
         <figcaption>walnut caramel. autumn&#8217;s here.</figcaption></figure>
       <a class="pin slot" href="https://www.instagram.com/cerealloves/" target="_blank" rel="noopener" style="--rot:-1.5deg;--pc:var(--marker)"><span class="tack" aria-hidden="true"></span>
         this spot is yours.<small>post it, tag @cerealloves</small></a>
@@ -1326,22 +1295,19 @@ h2{font-size:clamp(44px,7.4vw,108px)}
         <img src="img/b2/wall/counter-long.webp" alt="The long counter, the shelves and the lamps" loading="lazy"><figcaption>the whole counter, end to end.</figcaption></figure>
       <figure class="pin snap" style="--rot:2deg;--pc:var(--acid)"><span class="tack" aria-hidden="true"></span>
         <div class="phone"><span class="live">live</span>
-          <video src="img/b2/live/jars.mp4" data-poster="img/b2/live/jars.webp" muted loop playsinline preload="none" aria-label="Video: the granola jars on the shelf"></video>
-          <button class="snd" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z"/><path class="w1" d="M17 9.5 L21.5 14 M21.5 9.5 L17 14"/><path class="w2" d="M16.5 9 C18 10.5 18 13.5 16.5 15 M19 6.5 C22 9.5 22 14.5 19 17.5"/></svg><span class="w1">tap for sound</span><span class="w2">sound off</span></button></div>
-        <figcaption>four jars. one shelf. sound on.</figcaption></figure>
+          <video src="img/b2/live/jars.mp4" data-poster="img/b2/live/jars.webp" muted loop playsinline preload="none" aria-label="Video: the granola jars on the shelf"></video></div>
+        <figcaption>four jars. one shelf.</figcaption></figure>
       <figure class="pin snap sq" style="--rot:-2.5deg;--pc:var(--acid)"><span class="tack" aria-hidden="true"></span>
         <img src="img/b2/wall/cookies.webp" alt="The cookie box on the counter, full" loading="lazy"><figcaption>the cookie box. full. for now.</figcaption></figure>
       <figure class="pin snap" style="--rot:-1.8deg;--pc:var(--marker)"><span class="tack" aria-hidden="true"></span>
         <div class="phone"><span class="live">live</span>
-          <video src="img/b2/live/latte-pink.mp4" data-poster="img/b2/live/latte-pink.webp" muted loop playsinline preload="none" aria-label="Video: Laura pours pink latte art onto a golden latte"></video>
-          <button class="snd" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z"/><path class="w1" d="M17 9.5 L21.5 14 M21.5 9.5 L17 14"/><path class="w2" d="M16.5 9 C18 10.5 18 13.5 16.5 15 M19 6.5 C22 9.5 22 14.5 19 17.5"/></svg><span class="w1">tap for sound</span><span class="w2">sound off</span></button></div>
-        <figcaption>gold, then pink. sound on.</figcaption></figure>
+          <video src="img/b2/live/latte-pink.mp4" data-poster="img/b2/live/latte-pink.webp" muted loop playsinline preload="none" aria-label="Video: Laura pours pink latte art onto a golden latte"></video></div>
+        <figcaption>gold, then pink.</figcaption></figure>
       <figure class="pin snap" style="--rot:-3deg;--pc:var(--marker)"><span class="tack" aria-hidden="true"></span>
         <img src="img/b2/wall/granola-close.webp" alt="A bowl of granola held out in gloved hands" loading="lazy"><figcaption>granola, the real size</figcaption></figure>
       <figure class="pin snap" style="--rot:2.5deg;--pc:var(--orange)"><span class="tack" aria-hidden="true"></span>
         <div class="phone"><span class="live">live</span>
-          <video src="img/b2/live/trays.mp4" data-poster="img/b2/live/trays.webp" muted loop playsinline preload="none" aria-label="Video: four trays of bars, before they are cut"></video>
-          <button class="snd" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z"/><path class="w1" d="M17 9.5 L21.5 14 M21.5 9.5 L17 14"/><path class="w2" d="M16.5 9 C18 10.5 18 13.5 16.5 15 M19 6.5 C22 9.5 22 14.5 19 17.5"/></svg><span class="w1">tap for sound</span><span class="w2">sound off</span></button></div>
+          <video src="img/b2/live/trays.mp4" data-poster="img/b2/live/trays.webp" muted loop playsinline preload="none" aria-label="Video: four trays of bars, before they are cut"></video></div>
         <figcaption>four trays, before the knife.</figcaption></figure>
       <figure class="pin snap" style="--rot:1deg;--pc:var(--red)"><span class="tack" aria-hidden="true"></span>
         <img src="img/b2/wall/pour.webp" alt="A barista tamping espresso at the bar, smiling" loading="lazy"><figcaption>dialling in. every morning.</figcaption></figure>
@@ -1361,9 +1327,8 @@ h2{font-size:clamp(44px,7.4vw,108px)}
         <img src="img/b2/wall/marble-cake.webp" alt="Slices of marble cake in the case" loading="lazy"><figcaption>marble cake. cut thick.</figcaption></figure>
       <figure class="pin snap" style="--rot:2.2deg;--pc:var(--cobalt)"><span class="tack" aria-hidden="true"></span>
         <div class="phone"><span class="live">live</span>
-          <video src="img/b2/live/granola-gold.mp4" data-poster="img/b2/live/granola-gold.webp" muted loop playsinline preload="none" aria-label="Video: Kurkuma Gold granola up close"></video>
-          <button class="snd" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z"/><path class="w1" d="M17 9.5 L21.5 14 M21.5 9.5 L17 14"/><path class="w2" d="M16.5 9 C18 10.5 18 13.5 16.5 15 M19 6.5 C22 9.5 22 14.5 19 17.5"/></svg><span class="w1">tap for sound</span><span class="w2">sound off</span></button></div>
-        <figcaption>crunch, in gold. sound on.</figcaption></figure>
+          <video src="img/b2/live/granola-gold.mp4" data-poster="img/b2/live/granola-gold.webp" muted loop playsinline preload="none" aria-label="Video: Kurkuma Gold granola up close"></video></div>
+        <figcaption>crunch, in gold.</figcaption></figure>
       <a class="pin soc" href="https://www.facebook.com/cereallovers/" target="_blank" rel="noopener" style="--rot:1.5deg;--c:var(--beet);--pc:var(--cobalt)"><span class="tack" aria-hidden="true"></span>
         <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="30" height="30" rx="9"/><path d="M23 35 V17 C23 13.4 25 11.6 28.6 11.6 M18 21.5 H28"/></svg><span><b>Facebook</b><span>Cereal Lovers &#8599;</span></span></a>
     </div>
@@ -1594,8 +1559,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
           <figcaption>quatre granolas, trois cafés, un mur.</figcaption></figure>
         <figure class="snap walkin" style="--rot:-4deg;--pc:var(--red)"><span class="tack" aria-hidden="true"></span>
           <div class="phone"><span class="live">live</span>
-            <video src="img/b2/live/walk.mp4" data-poster="img/b2/live/walk.webp" muted loop playsinline preload="none" aria-label="Video: walking in to the counter"></video>
-            <button class="snd" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z"/><path class="w1" d="M17 9.5 L21.5 14 M21.5 9.5 L17 14"/><path class="w2" d="M16.5 9 C18 10.5 18 13.5 16.5 15 M19 6.5 C22 9.5 22 14.5 19 17.5"/></svg><span class="w1">tap for sound</span><span class="w2">sound off</span></button></div>
+            <video src="img/b2/live/walk.mp4" data-poster="img/b2/live/walk.webp" muted loop playsinline preload="none" aria-label="Video: walking in to the counter"></video></div>
           <figcaption>come in. this is the counter.</figcaption></figure>
       </div>
     </div>
@@ -2116,7 +2080,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
   }, 900);
   if(io) new IntersectionObserver(function(es, ob){ es.forEach(function(e){ if(e.isIntersecting){ splatAt($('#finWrap'), 31, '#e8ff3a', $('#finBtn')); ob.disconnect(); } }); },{threshold:.8}).observe($('#finWrap'));
 
-  /* ---------- the wall: videos play while they are on screen, muted; one tap and that one has sound ---------- */
+  /* ---------- the wall: videos play while they are on screen, silent ---------- */
   /* speed (1 Dec 2026): the video covers load only when they come near the screen, not all at once on arrival */
   (function(){
     var vs = $$('video[data-poster]'), set = function(v){ v.poster = v.getAttribute('data-poster'); v.removeAttribute('data-poster'); };
@@ -2124,38 +2088,12 @@ h2{font-size:clamp(44px,7.4vw,108px)}
     var ob = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ set(e.target); ob.unobserve(e.target); } }); }, {rootMargin:'900px 0px'});
     vs.forEach(function(v){ ob.observe(v); });
   })();
-  var vids = $$('.phone video'), amb = $('#amb'), ambA = $('#ambA'), ambOn = false, ambWas = false, fadeT = null;
-  function soundState(v){ var b = v.parentNode.querySelector('.snd'); b.classList.toggle('on', !v.muted); b.setAttribute('aria-pressed', String(!v.muted)); }
-  vids.forEach(function(v){
+  // no sound on the site (17 Dec 2026): the videos are silent files and just play while they are on screen
+  $$('.phone video').forEach(function(v){
     if(io && !rm) new IntersectionObserver(function(es){ es.forEach(function(e){
       if(e.isIntersecting){ var pr = v.play(); if(pr && pr.catch) pr.catch(function(){}); }
-      else { v.pause(); if(!v.muted){ v.muted = true; soundState(v); if(ambWas) ambSet(true); } }   // gone from the screen: quiet again
+      else v.pause();
     }); },{threshold:.35}).observe(v);
-    function toggle(){
-      var on = v.muted;
-      vids.forEach(function(o){ o.muted = true; soundState(o); });     // only one talks at a time
-      if(on){ v.muted = false; v.currentTime = 0; ambWas = ambOn; if(ambOn) ambSet(false); }
-      else if(ambWas) ambSet(true);
-      var pr = v.play(); if(pr && pr.catch) pr.catch(function(){});
-      soundState(v);
-    }
-    v.parentNode.querySelector('.snd').addEventListener('click', toggle);
-    v.addEventListener('click', toggle);
-  });
-
-  // the café murmur fades in and out (some phones ignore volume: then it simply starts and stops)
-  function ambSet(on){
-    ambOn = on; amb.classList.toggle('on', on); amb.setAttribute('aria-pressed', String(on));
-    clearInterval(fadeT); var steps = 0, to = on ? .8 : 0;
-    if(on){ try { ambA.volume = 0; } catch(e){} var pr = ambA.play(); if(pr && pr.catch) pr.catch(function(){}); }
-    fadeT = setInterval(function(){
-      steps++; try { ambA.volume = Math.max(0, Math.min(1, ambA.volume + (to - ambA.volume) * .25)); } catch(e){}
-      if(steps > 24){ clearInterval(fadeT); try { ambA.volume = to; } catch(e){} if(!on) ambA.pause(); }
-    }, 40);
-  }
-  amb.addEventListener('click', function(){
-    if(!ambOn){ vids.forEach(function(o){ o.muted = true; soundState(o); }); }
-    ambWas = false; ambSet(!ambOn);
   });
 
   /* ---------- FR | EN: switching keeps your place on the page ---------- */

@@ -24,7 +24,7 @@
 > - The French Migra words (Café, Visite, Colombie, Éthiopie) are built from the existing letters by
 >   `website-2026/i18n/mg_fr.py`.
 >
-> Same round: **The wall** (after the atelier) shows the team, two short videos with sound on tap
+> Same round: **The wall** (after the atelier) shows the team, short silent videos that play while on screen
 > (`img/b2/live/`), the clients' pin wall ("tag @cerealloves") and the Instagram and Facebook links, which are
 > also in the footer. The professional course links straight to its House of Training page (FR or EN) instead of
 > a "send me info" button. No machine brand anywhere on the site.
@@ -33,8 +33,8 @@
 > at the atelier, 1–5 rue de Neuerburg, L-2215 Luxembourg (Beggen): the `"where"` lines in `courses.json`, the atelier
 > label and the Visit section say so. Keep both; do not fold them back into one.
 >
-> Also: **café sound**. The "café sound" button (bottom left) plays `snd/cafe.m4a`, a 30-second murmur loop recorded in
-> the shop, muffled so no words can be made out. It only starts when someone taps it. **Visit** has the walk-in video
+> **No sound on the site (since 17 Dec 2026).** The "café sound" button and the sound buttons on the videos are gone,
+> and the videos carry no sound track (270x480, ~200 kbit/s: `tools/site/lighter-video.swift`). **Visit** has the walk-in video
 > (`img/b2/live/walk.mp4`); the people in it agreed to be shown. Team faces are fine on the site; other customers
 > only with their OK, otherwise blur them with `website-2026/video/blurfaces.swift`.
 

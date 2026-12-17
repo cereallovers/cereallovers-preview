@@ -54,22 +54,35 @@ ok('all the pictures together stay under 6.5 MB (was 8.5 MB)', () => {
   assert.ok(total < 6.5, `${total.toFixed(2)} MB`);
 });
 
-// the 8 short videos: same size and length, their sound kept (they have a sound button), a lighter picture
+// the 8 short videos: no sound at all and a small, light picture (17 Dec 2026, Ivana: "remove the sound ... it doesn't need
+// to be a good resolution"); they are shown about 160-300 px wide
 function mp4(buf) {
   const i = buf.indexOf('mvhd'), v = buf[i + 4];
   const scale = v === 1 ? buf.readUInt32BE(i + 24) : buf.readUInt32BE(i + 16);
   const dur = v === 1 ? Number(buf.readBigUInt64BE(i + 28)) : buf.readUInt32BE(i + 20);
-  return { seconds: dur / scale, kbps: buf.length * 8 / (dur / scale) / 1000, sound: buf.includes('soun'), fastStart: buf.indexOf('moov') < buf.indexOf('mdat') };
+  const t = buf.indexOf('tkhd'), tv = buf[t + 4], wAt = t + (tv === 1 ? 92 : 80);   // track header: width, height (16.16)
+  return { seconds: dur / scale, kbps: buf.length * 8 / (dur / scale) / 1000, sound: buf.includes('soun'), fastStart: buf.indexOf('moov') < buf.indexOf('mdat'),
+    w: buf.readUInt32BE(wAt) >> 16, h: buf.readUInt32BE(wAt + 4) >> 16 };
 }
 const html = readFileSync(new URL('index.html', SITE), 'utf8');
 const videos = [...html.matchAll(/<video src="([^"]+\.mp4)"/g)].map((m) => ({ p: m[1], ...mp4(readFileSync(new URL(m[1], SITE))) }));
-ok('the 8 videos keep their sound, start playing before they have fully arrived, and weigh at most ~600 kbit per second', () => {
+ok('the 8 videos have no sound track, are at most 270x480, start before they have fully arrived, and weigh at most ~250 kbit per second', () => {
   assert.equal(videos.length, 8);
   for (const v of videos) {
-    assert.ok(v.sound, v.p + ' has its sound');
+    assert.ok(!v.sound, v.p + ' still has a sound track');
+    assert.ok(v.w <= 270 && v.h <= 480, `${v.p} is ${v.w}x${v.h}`);
     assert.ok(v.fastStart, v.p + ' can start before it has fully arrived');
-    assert.ok(v.kbps < 610, `${v.p} ${v.kbps.toFixed(0)} kbit/s`);
+    assert.ok(v.kbps < 250, `${v.p} ${v.kbps.toFixed(0)} kbit/s`);
   }
+});
+ok('no sound anywhere on the site: no café sound button, no audio file, no sound buttons on the videos', () => {
+  for (const f of ['en.html', 'index.html', 'fr.html']) {
+    const h = readFileSync(new URL(f, SITE), 'utf8');
+    for (const bit of ['<audio', 'class="snd"', 'id="amb"', 'snd/cafe.m4a', 'sound on.', 'avec le son', 'le son, svp', 'v.muted = false'])
+      assert.ok(!h.includes(bit), `${f} still has ${bit}`);
+    for (const m of h.matchAll(/<video [^>]*>/g)) assert.ok(/\bmuted\b/.test(m[0]), `${f}: a video without muted (phones only autoplay muted videos)`);
+  }
+  assert.throws(() => statSync(new URL('snd/cafe.m4a', SITE)), 'snd/cafe.m4a is gone');
 });
 
 ok('the 3 handwriting fonts of the first screen are fetched straight away, on every page version', () => {
@@ -84,11 +97,10 @@ ok('the 3 handwriting fonts of the first screen are fetched straight away, on ev
     }
   }
 });
-ok('returning visitors keep the font list and the café sound instead of fetching them again', () => {
+ok('returning visitors keep the font list instead of fetching it again', () => {
   const v = JSON.parse(readFileSync(new URL('vercel.json', SITE), 'utf8'));
   const rule = (src) => (v.headers.find((h) => h.source === src) || { headers: [] }).headers.find((x) => x.key.toLowerCase() === 'cache-control');
   assert.match((rule('/fonts.css') || {}).value || '', /max-age=86400/);
-  assert.match((rule('/snd/(.*)') || {}).value || '', /max-age=604800/);
 });
 
 console.log(`\n${passed} passed`);
