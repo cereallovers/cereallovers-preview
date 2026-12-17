@@ -44,12 +44,16 @@ export function settings(env = process.env) {
 
 // ---------- codes ----------
 export function normalize(input) {
-  const s = String(input || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  let s = String(input || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (/^[A-Z0-9]{8}$/.test(s)) s = 'CL' + s;   // clients often type only what comes after "CL-" (Ivana, 17 Dec 2026)
   if (!/^CL[A-Z0-9]{8}$/.test(s)) return '';
   const c = `CL-${s.slice(2, 6)}-${s.slice(6)}`;
   return CODE_RE.test(c) ? c : '';
 }
 // every voucher code found in a pasted text (the CSV, an email, one per line...)
+// what a client reads when a typed code is wrong: French, then English (vouchers are printed in both)
+export const BAD_SHAPE = 'Ce code n’a pas la bonne forme. Il ressemble à CL-7K3M-Q9TX.<br><span lang="en">This doesn’t look like a voucher code. It looks like CL-7K3M-Q9TX.</span>';
+export const NOT_FOUND = 'Nous ne trouvons pas ce code. Vérifiez chaque caractère : CL, puis 8 lettres ou chiffres (jamais de 0, O, 1, I ou L).<br><span lang="en">We can’t find this code. Check each character: CL, then 8 letters or numbers (never 0, O, 1, I or L).</span>';
 export function extractCodes(text) {
   return [...String(text || '').matchAll(/\bCL[\s-]?[A-Z0-9]{4}[\s-]?[A-Z0-9]{4}\b/gi)].map((m) => m[0]);
 }
@@ -430,7 +434,7 @@ ${v.bookedFor ? '<p class="soft">Votre samedi est réservé. Le jour venu, appor
 
 export function unknownPage(c, me) {
   return shell('Code inconnu', `${big('no', '?', 'Code inconnu.')}<div class="code">${esc(normalize(c) || String(c).slice(0, 20))}</div>
-<p class="soft">${me ? 'Ce code n’est pas dans notre liste : ce n’est pas un vrai bon (ou une faute de frappe).' : 'Nous ne trouvons pas ce bon. Vérifiez le code, ou demandez-nous au comptoir, 11C Place du Théâtre.'}</p>
+<p class="soft">${me ? 'Ce code n’est pas dans notre liste : ce n’est pas un vrai bon (ou une faute de frappe).' : NOT_FOUND + ' Ou passez au comptoir, 11C Place du Théâtre.'}</p>
 ${me ? '<a class="btn light" href="/bon/equipe">Retour à la liste</a>' : teamLink(c)}`);
 }
 
@@ -478,7 +482,7 @@ export function errorPage(msg) {
 export function homePage(bad) {
   return shell('Vérifier un bon', `<h1 style="font-size:26px;margin:0 0 6px">Vérifier un bon cadeau</h1>
 <p class="soft" style="margin-top:0">Tapez le code imprimé sur le bon (CL-XXXX-XXXX), ou scannez son QR code.</p>
-${bad ? '<div class="flash">Ce code n’a pas la bonne forme. Il ressemble à CL-7K3M-Q9TX.</div>' : ''}
+${bad ? `<div class="flash">${BAD_SHAPE}</div>` : ''}
 <form method="get" action="/bon"><input name="code" placeholder="CL-XXXX-XXXX" autocapitalize="characters" autocomplete="off" required><button>Vérifier</button></form>
 <p class="small"><a href="/bon/equipe">Connexion équipe</a></p>`);
 }

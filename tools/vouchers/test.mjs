@@ -298,4 +298,34 @@ await ok('team door (Ivana, 14 Dec): www.cereallovers.lu/equipe leads to the tea
   }
 });
 
+await ok('codes: found even when typed without the "CL" (Ivana, 17 Dec: clients skip it)', async () => {
+  assert.equal(V.normalize('F4KE-2A3B'), 'CL-F4KE-2A3B');
+  assert.equal(V.normalize(' f4ke 2a3b '), 'CL-F4KE-2A3B');
+  assert.equal(V.normalize('F4KE2A3B'), 'CL-F4KE-2A3B');
+  assert.equal(V.normalize('IOL2-2ZGH'), '');
+  assert.equal(V.normalize('F4KE-2A3'), '');
+});
+
+await ok('website (Ivana, 17 Dec: "I got a voucher, book with it" must be visible, the button just opens an e-mail): big filled "I have a voucher" buttons to /reserver in the gift block, above the dates and on every Hobby date', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const site = new URL('../../cereallovers-preview/', import.meta.url);
+  const en = await readFile(new URL('en.html', site), 'utf8');
+  const css = (sel) => (en.match(new RegExp('\\n' + sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\{([^}]*)\\}')) || [])[1] || '';
+  for (const sel of ['.bc-have', '.dv-btn', '.row .vb']) {
+    const c = css(sel);
+    assert.match(c, /background:var\(--acid\)/, sel + ' is a filled button');
+    assert.match(c, /text-transform:uppercase/, sel + ' looks like our other buttons');
+    assert.doesNotMatch(c, /text-decoration:underline/, sel + ' is no longer a small underlined link');
+  }
+  for (const f of ['en.html', 'index.html', 'fr.html']) {
+    const h = await readFile(new URL(f, site), 'utf8');
+    assert.match(h, /<a class="bc-have" href="\/reserver">/, f + ' gift block');
+    assert.match(h, /<section id="dates"[\s\S]*?<a class="dv-btn" href="\/reserver">[\s\S]*?id="board"/, f + ' dates: a button above the list');
+    assert.match(h, /'<a class="vb" href="\/reserver\?date='/, f + ' every Hobby date');
+  }
+  const fr = await readFile(new URL('fr.html', site), 'utf8');
+  assert.match(fr, /class="bc-have" href="\/reserver">j’ai un bon/, 'French words in fr.html');
+  assert.match(fr, /class="dv-btn" href="\/reserver">vous avez un bon cadeau/, 'French words in fr.html');
+});
+
 console.log(`\n${passed} passed`);

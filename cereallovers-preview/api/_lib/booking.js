@@ -6,7 +6,7 @@
 // hash "places" (date -> places, default 8), and on the voucher v:<code> bookedFor / bookingId / bookedPeople / bookedName.
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { getVoucher, state, normalize, esc, jour, shell, big, row, ymd, htmlRes, errorPage, logOp, ATELIER, atelierBox } from './vouchers.js';
+import { getVoucher, state, normalize, esc, jour, shell, big, row, ymd, htmlRes, errorPage, logOp, ATELIER, atelierBox, BAD_SHAPE, NOT_FOUND } from './vouchers.js';
 
 export const DEFAULT_PLACES = 8;
 const TZ = 'Europe/Luxembourg';
@@ -225,9 +225,9 @@ export async function reserveGet(q, d, ip) {
   if (!q.get('code')) return htmlRes(codeStep(q));
   if (ip && (await d.store.incrWindow('rl:scan:' + ip, 600)) > 60) return slow();
   const c = normalize(q.get('code'));
-  if (!c) return htmlRes(codeStep(q, 'Ce code n’a pas la bonne forme. Il ressemble à CL-7K3M-Q9TX.'));
+  if (!c) return htmlRes(codeStep(q, BAD_SHAPE));
   const chk = await canBook(d, c);
-  if (chk.why === 'unknown') return htmlRes(codeStep(q, 'Nous ne trouvons pas ce bon. Vérifiez le code (CL-XXXX-XXXX).'), 404);
+  if (chk.why === 'unknown') return htmlRes(codeStep(q, NOT_FOUND), 404);
   if (chk.why) return htmlRes(statePage(chk.why, c, courses, chk.b));
   const days = await saturdays(d, courses, ymd(Number(chk.v.validUntil)));
   return htmlRes(chooseStep(chk.v, c, days, courses, { date: q.get('date') || '' }));
@@ -238,7 +238,7 @@ export async function reservePost(f, d, ip) {
   if (ip && (await d.store.incrWindow('rl:book:' + ip, 600)) > 30) return slow();
   const r = await reserve(d, courses, f);
   if (r.ok) return htmlRes(donePage(r));
-  if (r.why === 'unknown') return htmlRes(codeStep(new URLSearchParams(), 'Nous ne trouvons pas ce bon. Vérifiez le code (CL-XXXX-XXXX).'), 404);
+  if (r.why === 'unknown') return htmlRes(codeStep(new URLSearchParams(), NOT_FOUND), 404);
   if (r.days) return htmlRes(chooseStep(r.v, r.code, r.days, courses, r), 400);
   return htmlRes(statePage(r.why, r.code, courses, r.b));
 }

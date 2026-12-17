@@ -167,7 +167,7 @@ await ok('refused: no name, or an email that is not one', async () => {
 await ok('vouchers that cannot book: unknown, not activated yet, used, blocked, expired', async () => {
   const t = rig();
   const u = await call(t.d, page('&code=CL-F4KE-9Z9Z'));
-  assert.match(u.text, /ne trouvons pas ce bon/);
+  assert.match(u.text, /ne trouvons pas ce code/);
   await V.importCodes({ store: t.store, now: T0, codes: ['CL-F4KE-4C5D'], value: '1 cours barista Hobby · 175 €' });
   assert.match((await call(t.d, page('&code=CL-F4KE-4C5D'))).text, /pas encore activé/);
   await paid(t, 'CL-F4KE-6E7F');
@@ -288,6 +288,35 @@ await ok('the voucher page of a course voucher says where the course is', async 
   const t = rig();
   await paid(t);
   assert.ok(atelierBox((await call(t.d, '/bon/CL-F4KE-2A3B')).text));
+});
+
+// Ivana, 17 Dec 2026, testing as a client: "I type the code and it's not findable". People skip the "CL",
+// and a client who reads English gets only French. Made-up codes only.
+await ok('a code typed without "CL" (or in small letters, with spaces) still finds the voucher and shows the Saturdays', async () => {
+  const t = rig(); await paid(t);
+  for (const typed of ['F4KE-2A3B', 'f4ke 2a3b', 'F4KE2A3B']) {
+    const r = await call(t.d, page('&code=' + encodeURIComponent(typed)));
+    assert.equal(r.status, 200, typed);
+    assert.match(r.text, /name="date" value="2027-01-09"/, typed);
+  }
+});
+await ok('a code we cannot find gets a clear message, in French and in English, saying what to check', async () => {
+  const t = rig(); await paid(t);
+  const r = await call(t.d, page('&code=CL-ZZZZ-ZZZZ'));
+  assert.equal(r.status, 404);
+  for (const s of ['Nous ne trouvons pas ce code', 'We can’t find this code', 'jamais de 0, O, 1, I ou L', 'never 0, O, 1, I or L']) assert.ok(r.text.includes(s), s);
+  const bad = await call(t.d, page('&code=hello'));
+  for (const s of ['Ce code n’a pas la bonne forme', 'This doesn’t look like a voucher code']) assert.ok(bad.text.includes(s), s);
+});
+await ok('the voucher check (/bon) finds a code typed without "CL" too, and says clearly when a code is unknown', async () => {
+  const t = rig(); await paid(t);
+  const r = await call(t.d, '/api/bon?page=home&code=' + encodeURIComponent('f4ke-2a3b'));
+  assert.equal(r.status, 303); assert.equal(r.location, '/bon/CL-F4KE-2A3B');
+  const v = await call(t.d, '/api/bon?code=F4KE-2A3B');
+  assert.equal(v.status, 200); assert.match(v.text, /Ce bon est valable/);
+  const u = await call(t.d, '/api/bon?code=CL-ZZZZ-ZZZZ');
+  assert.equal(u.status, 404);
+  for (const s of ['Nous ne trouvons pas ce code', 'We can’t find this code', 'never 0, O, 1, I or L']) assert.ok(u.text.includes(s), s);
 });
 
 console.log(`\n${passed} passed`);

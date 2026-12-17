@@ -273,8 +273,10 @@ h2{font-size:clamp(44px,7.4vw,108px)}
 .row .btn{background:#fff;color:var(--ink);border-color:#fff}
 .row .btn:hover{background:var(--acid);border-color:var(--acid)}
 .row .act{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
-.row .vb{color:#fff;font-size:14px;text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
-.row .vb:hover{color:var(--acid)}
+.row .vb{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--acid);color:var(--ink);font:700 10px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;text-decoration:none;text-align:center}
+.row .vb:hover{background:#fff}
+.dv-btn{display:inline-block;margin:4px 0 26px;padding:17px 24px 16px;border:3px solid var(--ink);background:var(--acid);color:var(--ink);font:700 clamp(13px,1.5vw,17px)/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;text-decoration:none;rotate:-1deg;box-shadow:6px 6px 0 #fff}
+.dv-btn:hover{background:#fff}
 .priv{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;margin-top:34px}
 .priv .hand{color:#fff}
 .priv .btn{background:var(--acid);color:var(--ink);border-color:var(--ink)}
@@ -812,8 +814,9 @@ h2{font-size:clamp(44px,7.4vw,108px)}
   padding:21px 30px 20px;text-decoration:none;rotate:-2deg;box-shadow:6px 6px 0 var(--acid);transition:background .15s}
 .bc-btn:hover{background:var(--red)}
 .bc-ask .hand{max-width:26ch}
-.bc-have{flex-basis:100%;font:700 17px/1.2 var(--sans);color:var(--ink);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
-.bc-have:hover{background:var(--acid)}
+.bc-have{display:inline-block;font:700 clamp(15px,1.6vw,19px)/1.15 var(--sans);letter-spacing:.14em;text-transform:uppercase;background:var(--acid);color:var(--ink);border:3px solid var(--ink);
+  padding:18px 26px 17px;text-decoration:none;rotate:1.5deg;box-shadow:6px 6px 0 var(--ink);transition:background .15s}
+.bc-have:hover{background:#fff}
 .bc-make{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:30px 46px;align-items:center;margin-top:76px}
 .bc-make h3{font-size:clamp(32px,3.6vw,54px);margin:12px 0 14px}
 .bc-make .mark > .sc path{stroke:var(--acid)}
@@ -862,6 +865,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
   .bc-ph .bc-st{left:22%;bottom:26px}
   .bc-ph .bc-hrt{display:none}
   .bc-btn{padding:19px 22px 18px}
+  .bc-have{padding:17px 18px 16px}
 }
 /* motion only for those who want it, and only on big screens */
 @media (min-width:861px) and (prefers-reduced-motion:no-preference){
@@ -1107,8 +1111,8 @@ h2{font-size:clamp(44px,7.4vw,108px)}
       </ol>
       <div class="bc-ask">
         <a class="bc-btn" href="mailto:laura.lefevre@cereallovers.lu,jordan.pompey@cereallovers.lu?cc=hello@cereallovers.lu&amp;subject=Bon%20cadeau">commander un bon &#8594;</a>
+        <a class="bc-have" href="/reserver">j’ai un bon &#183; je réserve mon samedi &#8594;</a>
         <p class="hand">ou demandez simplement à l’équipe. c’est leur moment préféré.</p>
-        <a class="bc-have" href="/reserver">vous avez déjà un bon ? réservez votre samedi &#8594;</a>
       </div>
     </div>
 
@@ -1231,6 +1235,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
       <span class="upd" id="upd">mis à jour aujourd’hui</span>
     </div>
     <p class="count" id="count">&nbsp;</p>
+    <a class="dv-btn" href="/reserver">vous avez un bon cadeau ? réservez votre samedi ici &#8594;</a>
     <div class="board" id="board"></div>
     <div class="priv">
       <p class="hand">aucune date ne vous va ? chaque niveau existe aussi en privé, n’importe quel jour de l’année.</p>
@@ -1677,7 +1682,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
   // a field in courses.json is either one text for both languages, or {"en": ..., "fr": ...}
   function L(v){ return v && typeof v === 'object' && !Array.isArray(v) ? (v[LANG] != null ? v[LANG] : v.en) : v; }
   var T = {
-    en:{ here:'you are here: ', info:'send me info about this', voucher:'got a gift voucher? book with it →', next:'next open group: ', any:'any date you choose', want:'I want this one',
+    en:{ here:'you are here: ', info:'send me info about this', voucher:'got a voucher? book this date →', next:'next open group: ', any:'any date you choose', want:'I want this one',
       register:'register', nextOne:'next one ', today:'today.', tomorrow:'tomorrow.', inDays:function(n){ return 'in <b>'+n+' days.</b>'; },
       ticking:'the clock is ticking.', plenty:'plenty of time. not that much.', updated:function(d,m){ return 'updated '+d+' '+m; },
       noLoad:'the course list did not load. write to hello@cereallovers.lu and we send you everything.', onRequest:'dates on request.',
@@ -1691,7 +1696,7 @@ h2{font-size:clamp(44px,7.4vw,108px)}
       bars:['Brahoni tiramisu','Salted caramel','Coconut chocolate','Banana peanut','AC/DC','Pink velvet','Power peanut',
         'Matcha pink','Carrot cake','Lemon cheesecake','Raspberry','Cookies ’n’ cream','Maple walnut tahini','Strawberry white choc',
         'Thai me up','Espresso balls','Hazelnut balls','Walnut caramel'] },
-    fr:{ here:'vous êtes ici : ', info:'envoyez-moi des infos', voucher:'vous avez un bon ? réservez avec →', next:'prochain groupe ouvert : ', any:'la date de votre choix', want:'je veux celle-ci',
+    fr:{ here:'vous êtes ici : ', info:'envoyez-moi des infos', voucher:'vous avez un bon ? réservez cette date →', next:'prochain groupe ouvert : ', any:'la date de votre choix', want:'je veux celle-ci',
       register:'s’inscrire', nextOne:'la prochaine ', today:'aujourd’hui.', tomorrow:'demain.', inDays:function(n){ return 'dans <b>'+n+' jours.</b>'; },
       ticking:'le compte à rebours est lancé.', plenty:'on a le temps. enfin, pas tant que ça.', updated:function(d,m){ return 'mis à jour le '+d+' '+m; },
       noLoad:'la liste des cours ne s’est pas chargée. écrivez à hello@cereallovers.lu et on vous envoie tout.', onRequest:'dates sur demande.',
