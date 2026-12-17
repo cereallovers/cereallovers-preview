@@ -6,7 +6,7 @@
 // hash "places" (date -> places, default 8), and on the voucher v:<code> bookedFor / bookingId / bookedPeople / bookedName.
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { getVoucher, state, normalize, esc, jour, shell, big, row, ymd, htmlRes, errorPage, logOp } from './vouchers.js';
+import { getVoucher, state, normalize, esc, jour, shell, big, row, ymd, htmlRes, errorPage, logOp, ATELIER, atelierBox } from './vouchers.js';
 
 export const DEFAULT_PLACES = 8;
 const TZ = 'Europe/Luxembourg';
@@ -141,7 +141,7 @@ export function guestMail(r) {
     `Bonjour ${form.name},`, '',
     `C’est réservé : votre cours barista Hobby, le ${samedi(day.date)}.`,
     `Horaire : ${day.time}`,
-    `Où : ${day.where}`, '',
+    `Où : ${ATELIER.name}, ${ATELIER.street}, ${ATELIER.city} (pas au café de la Place du Théâtre)`, '',
     'Apportez votre bon cadeau, sur votre téléphone ou imprimé : nous le scannons sur place.',
     'Un empêchement ? Répondez simplement à cet e-mail.', '',
     'À très vite !',
@@ -161,6 +161,7 @@ function codeStep(q, flash = '') {
 <p class="small" style="margin-top:4px">Booking with a gift voucher: type the code printed on it, then pick your Saturday.</p>
 ${flash ? `<div class="flash">${flash}</div>` : ''}
 <form method="get" action="/reserver"><input name="code" placeholder="CL-XXXX-XXXX" autocapitalize="characters" autocomplete="off" required>${date ? `<input type="hidden" name="date" value="${esc(date)}">` : ''}<button>Continuer</button></form>
+${atelierBox()}
 <p class="small">Pas encore de bon ? Les dates et les cours sont sur <a href="${BASE}/#dates">cereallovers.lu</a>.</p>`, HEAD);
 }
 
@@ -196,12 +197,11 @@ function chooseStep(v, c, days, courses, { date = '', why = '', form = {} } = {}
 <span><b style="font-size:18px">${esc(samedi(x.date))}</b><span class="l2">${esc(x.time)} · ${esc(note)}</span></span></label>`;
   }).join('');
   const none = `<div class="flash">Il n’y a plus de samedi libre avant la fin de votre bon. Écrivez-nous : <a href="mailto:${esc(contact(courses))}">${esc(contact(courses))}</a>, on trouve une solution.</div>`;
-  const where = days[0] ? days[0].where : '';
   return shell('Choisir votre samedi', `<h1 style="font-size:26px;margin:0 0 6px">Choisissez votre samedi</h1>
 <div class="code">${esc(c)}</div>${row('Ce qu’il offre', v.value)}${row('Valable jusqu’au', jour(v.validUntil))}
 ${why ? `<div class="flash" style="margin-top:14px">${esc(FLASH[why] || '')}</div>` : ''}
 ${days.length ? `<form method="post" action="/reserver"><input type="hidden" name="op" value="reserve"><input type="hidden" name="code" value="${esc(c)}">
-<h2>Le cours Hobby</h2><p class="soft" style="margin-top:0">${esc(where)}</p>
+<h2>Le cours Hobby</h2>${atelierBox()}
 <div class="list">${radios}</div>
 <label>Votre nom (la personne qui vient au cours)<input name="name" required maxlength="80" autocomplete="name" value="${esc(form.name || '')}"></label>
 <label>Votre e-mail (pour la confirmation)<input name="email" type="email" required maxlength="120" autocomplete="email" value="${esc(form.email || '')}"></label>
@@ -213,7 +213,7 @@ ${days.length ? `<form method="post" action="/reserver"><input type="hidden" nam
 
 function donePage(r) {
   return shell('C’est réservé', `${big('ok', '✓', 'C’est réservé.')}
-<p style="font-size:20px;margin:6px 0 2px"><b>${esc(samedi(r.day.date))}</b></p><p>${esc(r.day.time)}<br>${esc(r.day.where)}</p>
+<p style="font-size:20px;margin:6px 0 2px"><b>${esc(samedi(r.day.date))}</b></p><p>${esc(r.day.time)}</p>${atelierBox()}
 <p class="soft">Une confirmation part à ${esc(r.form.email)}. Le jour venu, apportez votre bon (sur le téléphone ou imprimé) : nous le scannons sur place.</p>
 <p class="small">Un empêchement ? Répondez à l’e-mail de confirmation.</p>`, HEAD);
 }

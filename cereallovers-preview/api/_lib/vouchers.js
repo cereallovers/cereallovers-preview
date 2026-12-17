@@ -399,6 +399,14 @@ export function shell(title, body, head = 'vérifier un bon') {
 }
 export const big = (cls, icon, text) => `<div class="big ${cls}"><i>${icon}</i><b>${esc(text)}</b></div>`;
 export const row = (k, v) => `<div class="row"><span>${esc(k)}</span><span>${esc(v)}</span></div>`;
+// Where the Hobby course is: our atelier in Beggen, not the café (Ivana, 17 Dec 2026: "quite large" on the booking page).
+export const ATELIER = { name: 'Notre atelier de Beggen', street: '1–5 rue de Neuerburg', city: 'L-2215 Luxembourg',
+  map: 'https://www.google.com/maps/search/?api=1&amp;query=1-5%20rue%20de%20Neuerburg%2C%20L-2215%20Luxembourg' };
+export const atelierBox = () => `<div class="atelier" style="border:3px solid #000;border-radius:16px;padding:16px 18px;margin:18px 0;background:#fff">
+<div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase">Le cours a lieu ici · The course takes place here</div>
+<div style="font-size:26px;font-weight:700;line-height:1.15;margin:8px 0 4px">${ATELIER.name}</div>
+<div style="font-size:21px;line-height:1.3">${ATELIER.street}<br>${ATELIER.city}</div>
+<div style="font-size:15px;line-height:1.4;margin-top:10px"><b>Pas au café</b> de la Place du Théâtre · not at the café.<br><a href="${ATELIER.map}">Voir sur la carte · Open the map</a></div></div>`;
 const teamLink = (c) => `<p class="small">Vous faites partie de l’équipe ? <a href="/bon/equipe?next=${esc(c)}">Connexion équipe</a></p>`;
 const STATE_FR = { unsold: 'pas encore vendu', valid: 'valable', used: 'utilisé', blocked: 'bloqué', expired: 'expiré' };
 
@@ -409,7 +417,7 @@ export function publicVoucherPage(v, c, now) {
 ${row('Ce qu’il offre', v.value)}${row('Valable jusqu’au', jour(v.validUntil))}${v.bookedFor ? row('Réservé', samedi(v.bookedFor)) : ''}
 ${v.bookedFor ? '<p class="soft">Votre samedi est réservé. Le jour venu, apportez ce bon : nous le scannons sur place, il est alors utilisé.</p>'
     : v.kind === 'amount' ? '<p class="soft">Il s’utilise au comptoir, 11C Place du Théâtre. Gardez-le pour vous, comme de l’argent.</p>'
-    : `<a class="btn" href="/reserver?code=${esc(c)}">Réserver mon samedi</a><p class="soft">Choisissez votre samedi en ligne avec ce bon. Le jour venu, nous le scannons : il est alors utilisé. Gardez-le pour vous, comme de l’argent.</p>`}`;
+    : `<a class="btn" href="/reserver?code=${esc(c)}">Réserver mon samedi</a><p class="soft">Choisissez votre samedi en ligne avec ce bon. Le jour venu, nous le scannons : il est alors utilisé. Gardez-le pour vous, comme de l’argent.</p>`}${v.kind === 'amount' ? '' : atelierBox()}`;
   else if (st === 'used') body = `${big('no', '✕', 'Ce bon a déjà été utilisé.')}<div class="code strike">${esc(c)}</div>${row('Utilisé le', jour(v.usedAt))}
 <p class="soft">Il ne peut plus servir. Une question ? Demandez-nous au comptoir, 11C Place du Théâtre.</p>`;
   else if (st === 'blocked') body = `${big('no', '✕', 'Ce bon a été bloqué.')}<div class="code strike">${esc(c)}</div>

@@ -262,4 +262,32 @@ await ok('the team sees it: on the voucher (with the name) and in the list of Sa
   assert.match(list.text, /1 \/ 8/);
 });
 
+// Ivana, 17 Dec 2026: "write on our booking page, quite large, that the courses are held in the atelier"
+// (Beggen, 1–5 rue de Neuerburg, L-2215 Luxembourg), not at the café on Place du Théâtre.
+const atelierBox = (s) => /class="atelier"/.test(s) && /Notre atelier de Beggen/.test(s) && /1–5 rue de Neuerburg/.test(s) && /L-2215 Luxembourg/.test(s);
+
+await ok('the atelier address shows large on every booking step: code, choose, done', async () => {
+  const t = rig();
+  await paid(t);
+  assert.ok(atelierBox((await call(t.d, '/reserver')).text), 'code step');
+  assert.ok(atelierBox((await call(t.d, page('&code=CL-F4KE-2A3B'))).text), 'choose step');
+  const done = await call(t.d, page(), { method: 'POST', form: FORM });
+  const shown = done.location ? (await call(t.d, done.location)).text : done.text;
+  assert.ok(atelierBox(shown), 'done page');
+});
+
+await ok('the confirmation email gives the full atelier address and says it is not the café', async () => {
+  const t = rig();
+  await paid(t);
+  await call(t.d, page(), { method: 'POST', form: FORM });
+  const guest = t.sent.find((m) => String(m.to).includes('marie@example.com'));
+  for (const s of ['Notre atelier de Beggen', '1–5 rue de Neuerburg', 'L-2215 Luxembourg', 'pas au café']) assert.ok(guest.text.includes(s), s);
+});
+
+await ok('the voucher page of a course voucher says where the course is', async () => {
+  const t = rig();
+  await paid(t);
+  assert.ok(atelierBox((await call(t.d, '/bon/CL-F4KE-2A3B')).text));
+});
+
 console.log(`\n${passed} passed`);
