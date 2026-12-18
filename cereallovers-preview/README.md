@@ -37,6 +37,11 @@
 > and the videos carry no sound track (270x480, ~200 kbit/s: `tools/site/lighter-video.swift`). **Visit** has the walk-in video
 > (`img/b2/live/walk.mp4`); the people in it agreed to be shown. Team faces are fine on the site; other customers
 > only with their OK, otherwise blur them with `website-2026/video/blurfaces.swift`.
+>
+> **Scrolling kept light (since 18 Dec 2026), same look.** The ink spine is cut into 2,400 px strips; each strip holds
+> only its own piece of each pen line, and strips far from the screen are switched off. The stamp, ticker, peeking
+> cookie, "live" dots and gift waves stop while off screen (class `still`). Measure before and after any change to
+> what moves: `node tools/site/scroll-test.mjs` (phone, processor 4x slower; compare versions in one run).
 
 Two versions of a new cereallovers.lu, for internal review only.
 Plain HTML, CSS, images and fonts. No build step, no dependencies, no database.

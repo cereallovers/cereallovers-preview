@@ -139,6 +139,8 @@ h2{font-size:clamp(44px,7.4vw,108px)}
 .cta:hover{background:var(--ink)}
 .cta.hide{opacity:0;scale:.5;pointer-events:none}
 @keyframes spin{to{rotate:360deg}}
+/* speed (17 Dec 2026): what moves all the time holds still while it is off the screen (the script sets .still) */
+.still,.still::before{animation-play-state:paused!important}
 
 /* ====== L'ACADÉMIE ====== */
 #s1{background:var(--gold);padding:104px 0 0}
@@ -1777,36 +1779,72 @@ h2{font-size:clamp(44px,7.4vw,108px)}
     }
     return {ys:ys, fr:fr};
   }
+  // how far along each curve of a line ends, as a share of the whole line (same sampling as lengthTable)
+  function segEnds(segs){
+    var ends = [], L = 0, S = 24, px = segs.length ? segs[0][0] : 0, py = segs.length ? segs[0][1] : 0;
+    segs.forEach(function(s){
+      for(var k=1;k<=S;k++){
+        var u = k/S, v = 1-u, a = v*v*v, b = 3*v*v*u, c = 3*v*u*u, e = u*u*u;
+        var x = a*s[0] + b*s[2] + c*s[4] + e*s[6], y = a*s[1] + b*s[3] + c*s[5] + e*s[7];
+        L += Math.hypot(x-px, y-py); px = x; py = y;
+      }
+      ends.push(L);
+    });
+    return ends.map(function(l){ return l / Math.max(L, 1e-6); });
+  }
+  // speed (17 Dec 2026): each band holds only its own piece of each line, not the whole page's line.
+  // Moving the tip used to make the phone redo the full-page lines in the band on screen, every frame.
+  // Same lines, same look: a piece is drawn from 0 to 1 over its own share [a, e] of the whole line.
   function buildSpine(){
     var W = spineBox.clientWidth, H = spineBox.clientHeight;
     if(!W || !H || (W === builtW && Math.abs(H - builtH) < 40)) return;
     builtW = W; builtH = H; spineBox.textContent = ''; bandEls = [];
-    var band = 2400, nb = Math.ceil(H / band), f = W < 600 ? .75 : 1, built = pens.map(function(p){ return penPath(p, W, H); }), ds = built.map(function(b){ return b.d; });
+    var band = 2400, nb = Math.ceil(H / band), f = W < 600 ? .75 : 1, built = pens.map(function(p){ return penPath(p, W, H); });
+    var ends = built.map(function(b){ return segEnds(b.segs); }), n = function(v){ return v.toFixed(1); };
     for(var b=0;b<nb;b++){
-      var bs = document.createElementNS('http://www.w3.org/2000/svg','svg'), y0 = b*band, bh = Math.min(band, H - y0) + 2;
+      var bs = document.createElementNS('http://www.w3.org/2000/svg','svg'), y0 = b*band, bh = Math.min(band, H - y0) + 2, pieces = [];
       bs.setAttribute('viewBox', '0 '+y0+' '+W+' '+bh); bs.style.top = y0+'px'; bs.style.height = bh+'px';
       pens.forEach(function(p, i){
+        // the curves that reach into this band (with room for the line's width), first to last
+        var segs = built[i].segs, pad = 40 + p.w*5, lo = -1, hi = -1;
+        for(var j=0;j<segs.length;j++){
+          var s = segs[j], top = Math.min(s[1], s[3], s[5], s[7]), bot = Math.max(s[1], s[3], s[5], s[7]);
+          if(bot >= y0 - pad && top <= y0 + bh + pad){ if(lo < 0) lo = j; hi = j; }
+        }
+        if(lo < 0){ pieces.push(null); return; }
+        var d = 'M'+n(segs[lo][0])+' '+n(segs[lo][1]);
+        for(j=lo;j<=hi;j++){ s = segs[j]; d += ' C'+n(s[2])+' '+n(s[3])+','+n(s[4])+' '+n(s[5])+','+n(s[6])+' '+n(s[7]); }
+        var pc = {a: lo ? ends[i][lo-1] : 0, e: ends[i][hi], els: []}; pieces.push(pc);
         var add = function(w, o){
           var el = document.createElementNS('http://www.w3.org/2000/svg','path');
-          el.setAttribute('d', ds[i]); el.setAttribute('pathLength','1');
+          el.setAttribute('d', d); el.setAttribute('pathLength','1');
           el.style.stroke = p.c; el.style.strokeWidth = w; el.style.opacity = o;
-          el.style.strokeDashoffset = rm ? 0 : 'var(--o'+i+',1)';      // one shared value per pen
-          bs.appendChild(el);
+          el.style.strokeDashoffset = rm ? 0 : 1;                       // not drawn yet
+          bs.appendChild(el); pc.els.push(el);
         };
         if(p.g && W >= 600){ add(p.w*4.6*f, .045); add(p.w*2.2*f, .10); }   // a soft glow under the line (not on phones: it triples the drawing work)
         add(p.w*f, p.o);
       });
-      spineBox.appendChild(bs); bandEls.push({el:bs, y0:y0, y1:y0+bh, vals:[]});
+      spineBox.appendChild(bs); bandEls.push({el:bs, y0:y0, y1:y0+bh, vals:[], pieces:pieces});
     }
     pens.forEach(function(p, i){ var tb = lengthTable(built[i].segs, 360); spine[i].ys = tb.ys; spine[i].fr = tb.fr; });
     if(typeof onScroll === 'function') onScroll();      // redraw straight away, no waiting for the next scroll
   }
-  // only the bands on (or near) the screen get their values updated: far less work while scrolling
+  // only the bands on (or near) the screen get their values updated, and only a piece the tip is in
+  // actually changes: far less work while scrolling
   function paintBands(){
-    var doc = document.scrollingElement || document.documentElement, top = doc.scrollTop - 500, bot = doc.scrollTop + window.innerHeight + 500;
+    var doc = document.scrollingElement || document.documentElement, top = doc.scrollTop - 1400, bot = doc.scrollTop + window.innerHeight + 1400;
     bandEls.forEach(function(b){
-      if(b.y1 < top || b.y0 > bot) return;
-      spine.forEach(function(p, i){ var v = (1 - p.d).toFixed(4); if(b.vals[i] !== v){ b.vals[i] = v; b.el.style.setProperty('--o'+i, v); } });
+      // bands far from the screen are taken out: the phone repaints every band it has on each frame,
+      // so only the one or two near the screen are kept (speed, 17 Dec 2026)
+      var near = !(b.y1 < top || b.y0 > bot);
+      if(near !== b.on){ b.on = near; b.el.style.display = near ? '' : 'none'; }
+      if(!near) return;
+      spine.forEach(function(p, i){
+        var pc = b.pieces[i]; if(!pc) return;
+        var k = (p.d - pc.a) / Math.max(pc.e - pc.a, 1e-6), v = (1 - (k < 0 ? 0 : k > 1 ? 1 : k)).toFixed(4);
+        if(b.vals[i] !== v){ b.vals[i] = v; pc.els.forEach(function(el){ el.style.strokeDashoffset = v; }); }   // only this line is redrawn
+      });
     });
   }
   // the tip glides toward the reader's position instead of jumping with each scroll step
@@ -2095,6 +2133,13 @@ h2{font-size:clamp(44px,7.4vw,108px)}
       else v.pause();
     }); },{threshold:.35}).observe(v);
   });
+
+  // speed (17 Dec 2026): the stamp, the ticker, the peeking cookie, the "live" dots and the gift waves keep
+  // moving only while they are on (or about to come on) the screen; off screen they cost the phone work for nothing
+  if('IntersectionObserver' in window) (function(){
+    var ob = new IntersectionObserver(function(es){ es.forEach(function(e){ e.target.classList.toggle('still', !e.isIntersecting); }); }, {rootMargin:'150px 0px'});
+    $$('.stamp svg, .tick .tr, .ck .sil img, .live, .bc-wave i').forEach(function(el){ el.classList.add('still'); ob.observe(el); });
+  })();
 
   /* ---------- FR | EN: switching keeps your place on the page ---------- */
   $$('.lang a').forEach(function(a){ a.addEventListener('click', function(){
