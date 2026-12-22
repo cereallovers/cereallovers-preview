@@ -417,7 +417,8 @@ export const atelierBox = () => `<div class="atelier" style="border:3px solid #0
 <div style="font-size:26px;font-weight:700;line-height:1.15;margin:8px 0 4px">${ATELIER.name}</div>
 <div style="font-size:21px;line-height:1.3">${ATELIER.street}<br>${ATELIER.city}</div>
 <div style="font-size:15px;line-height:1.4;margin-top:10px"><b>Not at the café</b> on Place du Théâtre.<br><a href="${ATELIER.map}">Open the map</a></div></div>`;
-const teamLink = (c) => `<p class="small">Part of the team? <a href="/bon/equipe?next=${esc(c)}">Team login</a></p>`;
+// the way in for the team, in French like the rest of the team's side (Ivana, 22 Dec 2026: "The Espace team needs to stay French")
+const teamLink = (c) => `<p class="small"><a lang="fr" href="/bon/equipe${c ? '?next=' + esc(c) : ''}">Espace équipe</a></p>`;
 const STATE_FR = { unsold: 'pas encore vendu', valid: 'valable', used: 'utilisé', blocked: 'bloqué', expired: 'expiré' };
 
 export function publicVoucherPage(v, c, now) {
@@ -491,12 +492,18 @@ export function errorPage(msg, lang = 'en') {
   return shell(title, `<h1 style="font-size:26px;margin:0 0 6px">${title}.</h1><p>${esc(msg)}</p><p class="small"><a href="/bon">${link}</a></p>`, link.toLowerCase(), lang);
 }
 
+// when something breaks: French on a team phone or on the way into the team space, English for a visitor
+export function hiccup(request) {
+  const team = new URL(request.url).searchParams.get('page') === 'equipe' || (request.headers.get('cookie') || '').includes(COOKIE + '=');
+  return team ? errorPage('Petit souci technique. Réessaie dans un instant.', 'fr') : errorPage('Small technical hiccup. Try again in a moment.');
+}
+
 export function homePage(bad) {
   return guestShell('Check a voucher', `<h1 style="font-size:26px;margin:0 0 6px">Check a gift voucher</h1>
 <p class="soft" style="margin-top:0">Type the code printed on the voucher (CL-XXXX-XXXX), or scan its QR code.</p>
 ${bad ? `<div class="flash">${BAD_SHAPE}</div>` : ''}
 <form method="get" action="/bon"><input name="code" placeholder="CL-XXXX-XXXX" autocapitalize="characters" autocomplete="off" required><button>Check</button></form>
-<p class="small"><a href="/bon/equipe">Team login</a></p>`);
+${teamLink()}`);
 }
 
 export function loginPage(q = new URLSearchParams()) {

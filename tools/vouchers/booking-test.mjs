@@ -322,7 +322,8 @@ await ok('the voucher check (/bon) finds a code typed without "CL" too, and says
 // Ivana, 22 Dec 2026: "completely switch off the French site ... it's not a good translation". Everything a visitor sees
 // is English. The team space (/equipe, and /bon once logged in) and the email to Laura stay French: the team works in French.
 const FRENCH = /\b(votre|vos|nous|vous|bon|bons|cours|samedi|samedis|janvier|février|mars|réserver|réservé|valable|jusqu’au|offre|code imprimé|utilisé|bloqué|expiré|connexion|équipe|essais|vérifier|continuer|horaire|bonjour|places libres|complet|souci|comptoir)\b/i;
-const visible = (html) => html.replace(/<(style|script)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+// the one French thing on a visitor's page is the team's own way in, marked lang="fr"
+const visible = (html) => html.replace(/<a lang="fr"[^>]*>Espace équipe<\/a>/g, ' ').replace(/<(style|script)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const english = (html, what) => { assert.match(html, /<html lang="en">/, what); const m = visible(html).match(FRENCH); assert.ok(!m, `${what}: "${m && m[0]}"`); };
 await ok('English only: every page and email a visitor can get', async () => {
   const t = rig(); await paid(t);
@@ -364,6 +365,18 @@ await ok('the team keeps French: the email to Laura and the voucher page once lo
   const team = t.sent.find((m) => String(m.to).includes('laura.lefevre@cereallovers.lu'));
   assert.match(team.text, /Nouvelle réservation/); assert.match(team.html, /<html lang="fr">/);
   assert.match((await call(t.d, '/bon/CL-F4KE-2A3B', { cookie: await login(t) })).text, /Ce qu’il offre/);
+});
+await ok('the way in for the team says "Espace équipe", in French, on every voucher page (Ivana, 22 Dec 2026)', async () => {
+  const t = rig(); await paid(t);
+  for (const p of ['/bon', '/bon/CL-F4KE-2A3B', '/bon/CL-ZZZZ-ZZZZ']) {
+    const html = (await call(t.d, p)).text;
+    assert.match(html, /<a lang="fr" href="\/bon\/equipe[^"]*">Espace équipe<\/a>/, p); assert.doesNotMatch(html, /Team login|Part of the team/, p);
+  }
+});
+await ok('if something breaks, the team reads it in French and a visitor in English', async () => {
+  const at = (u, cookie) => V.hiccup(new Request('https://www.cereallovers.lu' + u, { headers: cookie ? { cookie } : {} }));
+  assert.match(at('/api/bon?page=equipe'), /Petit souci technique/); assert.match(at('/api/bon?code=CL-ZZZZ-ZZZZ', 'cl_team=x'), /Petit souci technique/);
+  assert.match(at('/api/bon?code=CL-ZZZZ-ZZZZ'), /Small technical hiccup/);
 });
 
 console.log(`\n${passed} passed`);

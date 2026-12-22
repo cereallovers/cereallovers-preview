@@ -3,7 +3,7 @@
 // team desk's view of it, with the buttons (_lib/deskroutes.js).
 import { redisStore } from './_lib/store.js';
 import { resendMailer } from './_lib/mail.js';
-import { settings, handle, errorPage } from './_lib/vouchers.js';
+import { settings, handle, hiccup } from './_lib/vouchers.js';
 import { guardMail } from './_lib/team.js';
 import { handleDesk, voucherView } from './_lib/deskroutes.js';
 
@@ -20,7 +20,7 @@ async function run(request) {
     return await handle(request, deps());
   } catch (e) {
     console.error('bon:', e && e.message);
-    return new Response(errorPage('Small technical hiccup. Try again in a moment.'), {
+    return new Response(hiccup(request), {
       status: 500, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
   }
 }
