@@ -76,7 +76,7 @@ ok('the 8 videos have no sound track, are at most 270x480, start before they hav
   }
 });
 ok('no sound anywhere on the site: no café sound button, no audio file, no sound buttons on the videos', () => {
-  for (const f of ['en.html', 'index.html', 'fr.html']) {
+  for (const f of ['en.html', 'index.html']) {
     const h = readFileSync(new URL(f, SITE), 'utf8');
     for (const bit of ['<audio', 'class="snd"', 'id="amb"', 'snd/cafe.m4a', 'sound on.', 'avec le son', 'le son, svp', 'v.muted = false'])
       assert.ok(!h.includes(bit), `${f} still has ${bit}`);
@@ -87,7 +87,7 @@ ok('no sound anywhere on the site: no café sound button, no audio file, no soun
 
 ok('the 3 handwriting fonts of the first screen are fetched straight away, on every page version', () => {
   const css = readFileSync(new URL('fonts.css', SITE), 'utf8');
-  for (const f of ['en.html', 'index.html', 'fr.html']) {
+  for (const f of ['en.html', 'index.html']) {
     const h = readFileSync(new URL(f, SITE), 'utf8');
     for (const font of ['mansalva-latin-400-normal', 'just-another-hand-latin-400-normal', 'permanent-marker-latin-400-normal']) {
       const tag = `<link rel="preload" href="fonts/${font}.woff2" as="font" type="font/woff2" crossorigin>`;

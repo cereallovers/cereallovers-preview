@@ -20,7 +20,7 @@ async function run(request) {
     return await handle(request, deps());
   } catch (e) {
     console.error('bon:', e && e.message);
-    return new Response(errorPage('Petit souci technique. Réessayez dans un instant.'), {
+    return new Response(errorPage('Small technical hiccup. Try again in a moment.'), {
       status: 500, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
   }
 }

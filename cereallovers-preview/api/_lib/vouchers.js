@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
 import { roster } from './team.js';
 
 export const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';    // no 0/O, 1/I/L
-import { reserveGet, reservePost, bookedRow, teamSaturdays, samedi } from './booking.js';
+import { reserveGet, reservePost, bookedRow, teamSaturdays, saturdayEn } from './booking.js';
 const CODE_RE = /^CL-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/;
 const DAY = 864e5, MIN = 6e4;
 const COOKIE = 'cl_team';
@@ -51,9 +51,9 @@ export function normalize(input) {
   return CODE_RE.test(c) ? c : '';
 }
 // every voucher code found in a pasted text (the CSV, an email, one per line...)
-// what a client reads when a typed code is wrong: French, then English (vouchers are printed in both)
-export const BAD_SHAPE = 'Ce code n’a pas la bonne forme. Il ressemble à CL-7K3M-Q9TX.<br><span lang="en">This doesn’t look like a voucher code. It looks like CL-7K3M-Q9TX.</span>';
-export const NOT_FOUND = 'Nous ne trouvons pas ce code. Vérifiez chaque caractère : CL, puis 8 lettres ou chiffres (jamais de 0, O, 1, I ou L).<br><span lang="en">We can’t find this code. Check each character: CL, then 8 letters or numbers (never 0, O, 1, I or L).</span>';
+// what a client reads when a typed code is wrong
+export const BAD_SHAPE = 'This doesn’t look like a voucher code. It looks like CL-7K3M-Q9TX.';
+export const NOT_FOUND = 'We can’t find this code. Check each character: CL, then 8 letters or numbers (never 0, O, 1, I or L).';
 export function extractCodes(text) {
   return [...String(text || '').matchAll(/\bCL[\s-]?[A-Z0-9]{4}[\s-]?[A-Z0-9]{4}\b/gi)].map((m) => m[0]);
 }
@@ -69,6 +69,10 @@ export const jour = (ms) => fmt({ day: 'numeric', month: 'long', year: 'numeric'
 export const court = (ms) => fmt({ day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(Number(ms)));
 export const heure = (ms) => fmt({ hour: '2-digit', minute: '2-digit' }).format(new Date(Number(ms)));
 export const quand = (ms) => jour(ms) + ' à ' + heure(ms);
+// for the pages and emails a client sees: English only (Ivana, 22 Dec 2026). The team's side stays French.
+export const dayEn = (ms) => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(Number(ms)));
+// "1 cours barista Hobby · 175 €" is how the team's side saves it
+export const valueEn = (s) => String(s || '').replace(/(\d+) cours barista Hobby/i, '$1 Hobby barista course').replace(/(\d+) cours Hobby/i, '$1 Hobby course');
 export function ymd(ms) {
   const p = Object.fromEntries(fmt({ year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(Number(ms))).map((x) => [x.type, x.value]));
   return `${p.year}-${p.month}-${p.day}`;
@@ -256,7 +260,7 @@ export async function handle(request, d) {
     if (me && code) { const c = normalize(code); if (c) return htmlRes(await d.deskVoucher(me, c, q)); }
   }
   if (request.method === 'POST') {
-    if (!sameOrigin(request, url)) return htmlRes(errorPage('Cette action doit venir de notre site.'), 403);
+    if (!sameOrigin(request, url)) return htmlRes(errorPage('Please do this from our own site.'), 403);
     const f = new URLSearchParams(await request.text());
     if (f.get('op') === 'reserve') return reservePost(f, d, ip);   // the person who received the voucher books a Saturday
     return post(f, me, d, ip);
@@ -275,7 +279,7 @@ export async function handle(request, d) {
   const c = normalize(code);
   if (!c) return htmlRes(unknownPage(code, me), 404);
   if (!me) {
-    if (ip && (await d.store.incrWindow('rl:scan:' + ip, 600)) > 60) return htmlRes(errorPage('Trop de vérifications. Réessayez dans quelques minutes.'), 429);
+    if (ip && (await d.store.incrWindow('rl:scan:' + ip, 600)) > 60) return htmlRes(errorPage('Too many checks. Try again in a few minutes.'), 429);
   }
   const v = await getVoucher(d.store, c);
   return htmlRes(me ? teamVoucherPage(v, c, me, d.now, q) : publicVoucherPage(v, c, d.now), v ? 200 : 404);
@@ -314,7 +318,7 @@ async function post(f, me, d, ip) {
     const r = await block({ ...d, code: c, by, why: f.get('why') });
     return back(r.ok ? '?ok=block' : '');
   }
-  if (!me.admin) return htmlRes(errorPage('Réservé à Ivana et Raoul.'), 403);
+  if (!me.admin) return htmlRes(errorPage('Réservé à Ivana et Raoul.', 'fr'), 403);
   if (op === 'import') {
     const r = await importCodes({ ...d, codes: extractCodes(f.get('codes')), value: valueLabel(f.get('value')), kind: 'course', batch: f.get('batch') || '', by });
     return redirect(`/bon/equipe?added=${r.added.length}&skipped=${r.skipped.length}&bad=${r.bad.length}`);
@@ -323,7 +327,7 @@ async function post(f, me, d, ip) {
     const r = await generate({ ...d, n: f.get('n'), value: valueLabel(f.get('value')), kind: 'course', batch: f.get('batch') || '', by });
     return redirect(`/bon/equipe?added=${r.added.length}`);
   }
-  return htmlRes(errorPage('Action inconnue.'), 400);
+  return htmlRes(errorPage('Action inconnue.', 'fr'), 400);
 }
 
 async function api(request, d, q) {
@@ -395,47 +399,53 @@ th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#666}td a{
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 18px}.stats div{border:2px solid #000;border-radius:12px;padding:8px;text-align:center;font-size:12px}.stats b{display:block;font-size:24px}
 h2{font-size:15px;letter-spacing:.06em;text-transform:uppercase;margin:28px 0 6px}details{margin-top:10px}summary{cursor:pointer;font-weight:600}`;
 
-export function shell(title, body, head = 'vérifier un bon') {
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+export function shell(title, body, head = 'vérifier un bon', lang = 'fr') {
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>${esc(title)} · Cereal Lovers</title>
 <link rel="icon" href="/img/favicon.svg"><style>${CSS}</style></head>
-<body><main><div class="top"><a href="https://www.cereallovers.lu/"><img src="/el/logo.svg" alt="Cereal Lovers"></a><span>${esc(head)}</span></div>${nb(body)}</main></body></html>`;
+<body><main><div class="top"><a href="https://www.cereallovers.lu/"><img src="/el/logo.svg" alt="Cereal Lovers"></a><span>${esc(head)}</span></div>${lang === 'fr' ? nb(body) : body}</main></body></html>`;
 }
+// what a client sees (the voucher check and the booking pages) is in English
+export const guestShell = (title, body, head = 'check a voucher') => shell(title, body, head, 'en');
 export const big = (cls, icon, text) => `<div class="big ${cls}"><i>${icon}</i><b>${esc(text)}</b></div>`;
 export const row = (k, v) => `<div class="row"><span>${esc(k)}</span><span>${esc(v)}</span></div>`;
 // Where the Hobby course is: our atelier in Beggen, not the café (Ivana, 17 Dec 2026: "quite large" on the booking page).
-export const ATELIER = { name: 'Notre atelier de Beggen', street: '1–5 rue de Neuerburg', city: 'L-2215 Luxembourg',
+export const ATELIER = { name: 'Our atelier in Beggen', street: '1–5 rue de Neuerburg', city: 'L-2215 Luxembourg',
   map: 'https://www.google.com/maps/search/?api=1&amp;query=1-5%20rue%20de%20Neuerburg%2C%20L-2215%20Luxembourg' };
 export const atelierBox = () => `<div class="atelier" style="border:3px solid #000;border-radius:16px;padding:16px 18px;margin:18px 0;background:#fff">
-<div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase">Le cours a lieu ici · The course takes place here</div>
+<div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase">The course takes place here</div>
 <div style="font-size:26px;font-weight:700;line-height:1.15;margin:8px 0 4px">${ATELIER.name}</div>
 <div style="font-size:21px;line-height:1.3">${ATELIER.street}<br>${ATELIER.city}</div>
-<div style="font-size:15px;line-height:1.4;margin-top:10px"><b>Pas au café</b> de la Place du Théâtre · not at the café.<br><a href="${ATELIER.map}">Voir sur la carte · Open the map</a></div></div>`;
-const teamLink = (c) => `<p class="small">Vous faites partie de l’équipe ? <a href="/bon/equipe?next=${esc(c)}">Connexion équipe</a></p>`;
+<div style="font-size:15px;line-height:1.4;margin-top:10px"><b>Not at the café</b> on Place du Théâtre.<br><a href="${ATELIER.map}">Open the map</a></div></div>`;
+const teamLink = (c) => `<p class="small">Part of the team? <a href="/bon/equipe?next=${esc(c)}">Team login</a></p>`;
 const STATE_FR = { unsold: 'pas encore vendu', valid: 'valable', used: 'utilisé', blocked: 'bloqué', expired: 'expiré' };
 
 export function publicVoucherPage(v, c, now) {
   const st = state(v, now);
   let body;
-  if (st === 'valid') body = `${big('ok', '✓', 'Ce bon est valable.')}<div class="code">${esc(c)}</div>
-${row('Ce qu’il offre', v.value)}${row('Valable jusqu’au', jour(v.validUntil))}${v.bookedFor ? row('Réservé', samedi(v.bookedFor)) : ''}
-${v.bookedFor ? '<p class="soft">Votre samedi est réservé. Le jour venu, apportez ce bon : nous le scannons sur place, il est alors utilisé.</p>'
-    : v.kind === 'amount' ? '<p class="soft">Il s’utilise au comptoir, 11C Place du Théâtre. Gardez-le pour vous, comme de l’argent.</p>'
-    : `<a class="btn" href="/reserver?code=${esc(c)}">Réserver mon samedi</a><p class="soft">Choisissez votre samedi en ligne avec ce bon. Le jour venu, nous le scannons : il est alors utilisé. Gardez-le pour vous, comme de l’argent.</p>`}${v.kind === 'amount' ? '' : atelierBox()}`;
-  else if (st === 'used') body = `${big('no', '✕', 'Ce bon a déjà été utilisé.')}<div class="code strike">${esc(c)}</div>${row('Utilisé le', jour(v.usedAt))}
-<p class="soft">Il ne peut plus servir. Une question ? Demandez-nous au comptoir, 11C Place du Théâtre.</p>`;
-  else if (st === 'blocked') body = `${big('no', '✕', 'Ce bon a été bloqué.')}<div class="code strike">${esc(c)}</div>
-<p class="soft">Il ne peut plus servir. S’il est à vous, demandez-nous au comptoir, 11C Place du Théâtre.</p>`;
-  else if (st === 'expired') body = `${big('old', '!', 'Ce bon a expiré.')}<div class="code">${esc(c)}</div>${row('Valable jusqu’au', jour(v.validUntil))}
-<p class="soft">Parlez-nous-en au comptoir, 11C Place du Théâtre.</p>`;
+  if (st === 'valid') body = `${big('ok', '✓', 'This voucher is valid.')}<div class="code">${esc(c)}</div>
+${row('Good for', valueEn(v.value))}${row('Valid until', dayEn(v.validUntil))}${v.bookedFor ? row('Booked for', saturdayEn(v.bookedFor)) : ''}
+${v.bookedFor ? '<p class="soft">Your Saturday is booked. Bring this voucher on the day: we scan it at the course, and then it’s used.</p>'
+    : v.kind === 'amount' ? '<p class="soft">Use it at the counter, 11C Place du Théâtre. Keep it to yourself, like cash.</p>'
+    : `<a class="btn" href="/reserver?code=${esc(c)}">Book my Saturday</a><p class="soft">Pick your Saturday online with this voucher. We scan it on the day, and then it’s used. Keep it to yourself, like cash.</p>`}${v.kind === 'amount' ? '' : atelierBox()}`;
+  else if (st === 'used') body = `${big('no', '✕', 'This voucher has already been used.')}<div class="code strike">${esc(c)}</div>${row('Used on', dayEn(v.usedAt))}
+<p class="soft">It can’t be used again. Any questions? Ask us at the counter, 11C Place du Théâtre.</p>`;
+  else if (st === 'blocked') body = `${big('no', '✕', 'This voucher has been blocked.')}<div class="code strike">${esc(c)}</div>
+<p class="soft">It can’t be used any more. If it’s yours, ask us at the counter, 11C Place du Théâtre.</p>`;
+  else if (st === 'expired') body = `${big('old', '!', 'This voucher has expired.')}<div class="code">${esc(c)}</div>${row('Valid until', dayEn(v.validUntil))}
+<p class="soft">Come and talk to us at the counter, 11C Place du Théâtre.</p>`;
   else return unknownPage(c, null);
-  return shell('Bon ' + c, body + teamLink(c));
+  return guestShell('Voucher ' + c, body + teamLink(c));
 }
 
 export function unknownPage(c, me) {
-  return shell('Code inconnu', `${big('no', '?', 'Code inconnu.')}<div class="code">${esc(normalize(c) || String(c).slice(0, 20))}</div>
-<p class="soft">${me ? 'Ce code n’est pas dans notre liste : ce n’est pas un vrai bon (ou une faute de frappe).' : NOT_FOUND + ' Ou passez au comptoir, 11C Place du Théâtre.'}</p>
-${me ? '<a class="btn light" href="/bon/equipe">Retour à la liste</a>' : teamLink(c)}`);
+  const code = `<div class="code">${esc(normalize(c) || String(c).slice(0, 20))}</div>`;
+  if (me) return shell('Code inconnu', `${big('no', '?', 'Code inconnu.')}${code}
+<p class="soft">Ce code n’est pas dans notre liste : ce n’est pas un vrai bon (ou une faute de frappe).</p>
+<a class="btn light" href="/bon/equipe">Retour à la liste</a>`);
+  return guestShell('Unknown code', `${big('no', '?', 'Unknown code.')}${code}
+<p class="soft">${NOT_FOUND} Or ask us at the counter, 11C Place du Théâtre.</p>
+${teamLink(c)}`);
 }
 
 export function teamVoucherPage(v, c, me, now, q = new URLSearchParams()) {
@@ -475,16 +485,18 @@ ${use ? '' : '<label>Pourquoi (un mot)<input name="why" maxlength="200" placehol
 <a class="btn light" href="/bon/${esc(c)}">Non, retour</a>`, 'confirmer');
 }
 
-export function errorPage(msg) {
-  return shell('Oups', `<h1 style="font-size:26px;margin:0 0 6px">Oups.</h1><p>${esc(msg)}</p><p class="small"><a href="/bon">Vérifier un bon</a></p>`);
+// lang 'fr' for the messages only the team can get
+export function errorPage(msg, lang = 'en') {
+  const [title, link] = lang === 'fr' ? ['Oups', 'Vérifier un bon'] : ['Oops', 'Check a voucher'];
+  return shell(title, `<h1 style="font-size:26px;margin:0 0 6px">${title}.</h1><p>${esc(msg)}</p><p class="small"><a href="/bon">${link}</a></p>`, link.toLowerCase(), lang);
 }
 
 export function homePage(bad) {
-  return shell('Vérifier un bon', `<h1 style="font-size:26px;margin:0 0 6px">Vérifier un bon cadeau</h1>
-<p class="soft" style="margin-top:0">Tapez le code imprimé sur le bon (CL-XXXX-XXXX), ou scannez son QR code.</p>
+  return guestShell('Check a voucher', `<h1 style="font-size:26px;margin:0 0 6px">Check a gift voucher</h1>
+<p class="soft" style="margin-top:0">Type the code printed on the voucher (CL-XXXX-XXXX), or scan its QR code.</p>
 ${bad ? `<div class="flash">${BAD_SHAPE}</div>` : ''}
-<form method="get" action="/bon"><input name="code" placeholder="CL-XXXX-XXXX" autocapitalize="characters" autocomplete="off" required><button>Vérifier</button></form>
-<p class="small"><a href="/bon/equipe">Connexion équipe</a></p>`);
+<form method="get" action="/bon"><input name="code" placeholder="CL-XXXX-XXXX" autocapitalize="characters" autocomplete="off" required><button>Check</button></form>
+<p class="small"><a href="/bon/equipe">Team login</a></p>`);
 }
 
 export function loginPage(q = new URLSearchParams()) {

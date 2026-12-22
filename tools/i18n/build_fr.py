@@ -1,24 +1,18 @@
-"""Makes the French page.
+"""Makes the home page from the English page.
 
-   cereallovers-preview/en.html   the English page, the one to edit
-   cereallovers-preview/index.html made by this script                    -> /
-   cereallovers-preview/fr.html    the French page, made by this script   (only while FRENCH_LIVE is False)
+   cereallovers-preview/en.html    the English page, the one to edit
+   cereallovers-preview/index.html made by this script -> /  (en.html without the FR | EN switch)
 
-FRENCH_LIVE (below) says whether the French page is public.
-   False (since 12 Oct 2026): English only. index.html is en.html without the FR | EN switch,
-          the French page is still built, as fr.html, and vercel.json sends /fr and /en to /.
-   True:  French at / (index.html), English at /en, with the switch. To go back to this, set it
-          to True, run the script, delete fr.html, and remove the /fr and /en redirects in vercel.json.
+French is switched off for good (Ivana, 22 Dec 2026: "completely switch off the French site ... it's not a
+good translation"). No French page is made any more, and /fr and /en go to / (vercel.json).
+The old French lines stay below as an archive only. They are not checked or kept up to date: if French ever
+comes back, have a French speaker rewrite them, set FRENCH = True to make fr.html, and see git history for the rest.
 
-Every visible text in en.html is swapped for its French line below. The script stops if a line
-is not found, so after editing en.html run it again and fix the line it names:
-    python3 website-2026/i18n/build_fr.py
-The page script (JavaScript) is not touched: it reads <html lang> and picks its own words,
-and courses.json carries both languages."""
+    python3 website-2026/i18n/build_fr.py"""
 import os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, '..', '..', 'cereallovers-preview')
-FRENCH_LIVE = False
+FRENCH = False
 SWITCH = re.compile(r'\n?\s*<nav class="lang"[^\n]*</nav>')
 
 FR = [
@@ -425,6 +419,11 @@ FR = [
 
 def main():
     en = open(os.path.join(SITE, 'en.html'), encoding='utf-8').read()
+    english, n = SWITCH.subn('', en, count=1)
+    if n != 1: sys.exit('The FR | EN switch was not found in en.html')
+    open(os.path.join(SITE, 'index.html'), 'w', encoding='utf-8').write(english)
+    print('index.html written (English, no switch)')
+    if not FRENCH: return
     cut = en.index('<script>')                 # only the markup is translated; the script speaks both languages
     head, script = en[:cut], en[cut:]
     missing = []
@@ -433,15 +432,8 @@ def main():
         head = head.replace(a, b)
     if missing:
         sys.exit('Not found in en.html (changed? update build_fr.py):\n  ' + '\n  '.join(missing))
-    if FRENCH_LIVE:
-        open(os.path.join(SITE, 'index.html'), 'w', encoding='utf-8').write(head + script)
-        print('index.html (FR) written,', len(FR), 'lines swapped')
-        return
     open(os.path.join(SITE, 'fr.html'), 'w', encoding='utf-8').write(head + script)
-    english, n = SWITCH.subn('', en, count=1)
-    if n != 1: sys.exit('The FR | EN switch was not found in en.html')
-    open(os.path.join(SITE, 'index.html'), 'w', encoding='utf-8').write(english)
-    print('index.html (EN, no switch) and fr.html (FR, hidden) written,', len(FR), 'lines swapped')
+    print('fr.html written,', len(FR), 'lines swapped')
 
 if __name__ == '__main__':
     main()

@@ -455,7 +455,7 @@ await ok('pages: generator + list side by side; unpaid → waiting list, paid �
   assert.equal(bad.status, 400);
   assert.match(bad.text, /au moins un nom/);
   const pub = await hit(t, '/bon/' + code);
-  assert.match(pub.text, /valable/);
+  assert.match(pub.text, /This voucher is valid/);
   assert.doesNotMatch(pub.text, /Tom/, 'the public page never shows who gave it');
 });
 
@@ -538,7 +538,7 @@ await ok('pages: use (once) from the voucher page; booking a full Saturday asks 
   const u = await hit(t, '/equipe', { method: 'POST', cookie: ck, form: { op: 'use', code } });
   assert.equal(u.location, `/bon/${code}?ok=use`);
   assert.match((await hit(t, '/bon/' + code + '?ok=use', { cookie: ck })).text, /déjà utilisé/);
-  assert.match((await hit(t, '/bon/' + code)).text, /utilisé/);
+  assert.match((await hit(t, '/bon/' + code)).text, /already been used/);
 });
 
 await ok('pages: admins only for the team page; other sites cannot press buttons; /bon/equipe moved to /equipe', async () => {

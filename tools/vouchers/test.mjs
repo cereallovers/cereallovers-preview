@@ -133,7 +133,7 @@ await ok('import (admin only), then a stranger scanning an unsold code learns no
   const no = await call(t.d, '/api/bon?page=equipe', { method: 'POST', cookie: laura, form: { op: 'import', codes: 'CL-F4KE-6E7F' } });
   assert.equal(no.status, 403);
   const pub = await call(t.d, '/api/bon?code=CL-F4KE-2A3B');
-  assert.match(pub.text, /Code inconnu/);
+  assert.match(pub.text, /Unknown code/);
   const team = await call(t.d, '/api/bon?code=CL-F4KE-2A3B', { cookie: laura });
   assert.match(team.text, /PAS ENCORE ACTIVÉ/); assert.match(team.text, /Paiement reçu : activer/);
 });
@@ -148,7 +148,7 @@ await ok('activate once paid: valid until the printed date; the public page neve
   assert.match(team.text, /VALABLE/); assert.match(team.text, /Georgiana &lt;b&gt;Buturoiu&lt;\/b&gt;/); assert.match(team.text, /12 décembre 2027/);
   assert.match(team.text, /demande qui l’a offert/);
   const pub = await call(t.d, '/bon/CL-F4KE-2A3B');
-  assert.match(pub.text, /Ce bon est valable/); assert.match(pub.text, /12 décembre 2027/);
+  assert.match(pub.text, /This voucher is valid/); assert.match(pub.text, /12 December 2027/);
   assert.doesNotMatch(pub.text, /Georgiana/);
   const twice = await V.activate({ store: t.store, now: T0, code: 'CL-F4KE-2A3B', from: 'X', until: '2027-12-12', by: 'Ivana' });
   assert.equal(twice.ok, false);
@@ -204,7 +204,7 @@ await ok('use: asks "sure?", then once and for good; scanning again is red, for 
   const red = await call(t.d, '/bon/CL-F4KE-2A3B?ok=use', { cookie: ivana });
   assert.match(red.text, /DÉJÀ UTILISÉ/); assert.match(red.text, /11 janvier 2027 à 11:00/); assert.match(red.text, /Laura/);
   const pub = await call(t.d, '/bon/CL-F4KE-2A3B');
-  assert.match(pub.text, /déjà été utilisé/); assert.doesNotMatch(pub.text, /Laura/);
+  assert.match(pub.text, /already been used/); assert.doesNotMatch(pub.text, /Laura/);
   const v = await V.getVoucher(t.store, 'CL-F4KE-2A3B');
   assert.equal(v.usedBy, 'Laura');
 });
@@ -225,11 +225,11 @@ await ok('block: lost or seen code is dead for good; expired is grey, the team c
   const ask = await call(t.d, '/bon/CL-F4KE-2A3B', { method: 'POST', cookie: ivana, form: { op: 'block', code: 'CL-F4KE-2A3B' } });
   assert.match(ask.text, /Bloquer ce bon \?/);
   await call(t.d, '/bon/CL-F4KE-2A3B', { method: 'POST', cookie: ivana, form: { op: 'block', code: 'CL-F4KE-2A3B', sure: '1', why: 'code perdu' } });
-  assert.match((await call(t.d, '/bon/CL-F4KE-2A3B')).text, /a été bloqué/);
+  assert.match((await call(t.d, '/bon/CL-F4KE-2A3B')).text, /has been blocked/);
   assert.equal((await V.useVoucher({ store: t.store, now: T0, code: 'CL-F4KE-2A3B', by: 'Laura' })).ok, false);
   await V.activate({ store: t.store, now: T0, code: 'CL-F4KE-4C5D', from: 'H', until: '2027-01-31', by: 'Ivana' });
   at(t.d, Date.parse('2027-02-02T10:00:00Z'));
-  assert.match((await call(t.d, '/bon/CL-F4KE-4C5D')).text, /a expiré/);
+  assert.match((await call(t.d, '/bon/CL-F4KE-4C5D')).text, /has expired/);
   assert.match((await call(t.d, '/bon/CL-F4KE-4C5D', { cookie: ivana })).text, /Utiliser quand même/);
   assert.equal((await V.useVoucher({ store: t.store, now: t.d.now, code: 'CL-F4KE-4C5D', by: 'Ivana' })).ok, true);
 });
@@ -253,7 +253,7 @@ await ok('typed codes go to their page; guessing is slowed down after 60 scans',
   const r = await call(t.d, '/api/bon?page=equipe&code=clF4ke2a3b');
   assert.equal(r.location, '/bon/CL-F4KE-2A3B');
   assert.equal((await call(t.d, '/api/bon?page=home&code=nope')).location, '/bon?bad=1');
-  assert.match((await call(t.d, '/api/bon?page=home')).text, /Vérifier un bon cadeau/);
+  assert.match((await call(t.d, '/api/bon?page=home')).text, /Check a gift voucher/);
   for (let i = 0; i < 60; i++) await call(t.d, '/bon/CL-' + 'ABCD-EFG' + 'HJKMNPQRST'[i % 10], { ip: '9.9.9.9' });
   assert.equal((await call(t.d, '/bon/CL-ABCD-EFGH', { ip: '9.9.9.9' })).status, 429);
   assert.equal((await call(t.d, '/bon/CL-ABCD-EFGH', { ip: '8.8.8.8' })).status, 404);
@@ -285,14 +285,14 @@ await ok('team list: counts, codes, latest actions; admin can create new codes',
   assert.match(p.text, /Créer de nouveaux codes/);
 });
 
-await ok('team door (Ivana, 14 Dec): www.cereallovers.lu/equipe leads to the team login, and the footer links to it (English and French)', async () => {
+await ok('team door (Ivana, 14 Dec): www.cereallovers.lu/equipe leads to the team login, and the footer links to it (on every page version)', async () => {
   const { readFile } = await import('node:fs/promises');
   const site = new URL('../../cereallovers-preview/', import.meta.url);
   const vj = JSON.parse(await readFile(new URL('vercel.json', site), 'utf8'));
   // live since 17 Dec 2026 (Ivana: "finish the testing period"): no more jump to the test copy, /equipe is served here
   assert.ok(!(vj.redirects || []).some((x) => x.source === '/equipe'), 'no redirect to the test copy');
   assert.ok((vj.rewrites || []).some((x) => x.source === '/equipe' && x.destination.startsWith('/api/equipe')), '/equipe is the team space');
-  for (const f of ['en.html', 'index.html', 'fr.html']) {
+  for (const f of ['en.html', 'index.html']) {
     const h = await readFile(new URL(f, site), 'utf8');
     assert.match(h, /<div class="legal">[\s\S]*?<a href="\/equipe">ESPACE &#201;QUIPE<\/a><\/div>/, f + ' footer link');
   }
@@ -317,15 +317,23 @@ await ok('website (Ivana, 17 Dec: "I got a voucher, book with it" must be visibl
     assert.match(c, /text-transform:uppercase/, sel + ' looks like our other buttons');
     assert.doesNotMatch(c, /text-decoration:underline/, sel + ' is no longer a small underlined link');
   }
-  for (const f of ['en.html', 'index.html', 'fr.html']) {
+  for (const f of ['en.html', 'index.html']) {
     const h = await readFile(new URL(f, site), 'utf8');
     assert.match(h, /<a class="bc-have" href="\/reserver">/, f + ' gift block');
     assert.match(h, /<section id="dates"[\s\S]*?<a class="dv-btn" href="\/reserver">[\s\S]*?id="board"/, f + ' dates: a button above the list');
     assert.match(h, /'<a class="vb" href="\/reserver\?date='/, f + ' every Hobby date');
   }
-  const fr = await readFile(new URL('fr.html', site), 'utf8');
-  assert.match(fr, /class="bc-have" href="\/reserver">j’ai un bon/, 'French words in fr.html');
-  assert.match(fr, /class="dv-btn" href="\/reserver">vous avez un bon cadeau/, 'French words in fr.html');
+});
+
+await ok('French is switched off (Ivana, 22 Dec 2026): no French page on the site, the home page has no language choice, old /fr and /en links land on it', async () => {
+  const { readFile, access } = await import('node:fs/promises');
+  const site = new URL('../../cereallovers-preview/', import.meta.url);
+  await assert.rejects(access(new URL('fr.html', site)), 'fr.html is gone');
+  const home = await readFile(new URL('index.html', site), 'utf8');
+  assert.match(home, /<html lang="en">/);
+  assert.doesNotMatch(home, /class="lang"|hreflang/);
+  const to = Object.fromEntries(JSON.parse(await readFile(new URL('vercel.json', site), 'utf8')).redirects.map((r) => [r.source, r.destination]));
+  assert.equal(to['/fr'], '/'); assert.equal(to['/en'], '/');
 });
 
 console.log(`\n${passed} passed`);
